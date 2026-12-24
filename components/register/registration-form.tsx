@@ -6,9 +6,17 @@ import { ClubRanking } from '@/components/register/club-ranking'
 import { FormSection, SelectField, TextField } from '@/components/register/form-controls'
 import { issuesToErrors, registrationSchema } from '@/lib/registration-schema'
 import { DECLARATION_TEXT, clubIds, event, type ClubId } from '@/lib/site-config'
+import { checkStudentCard } from '@/lib/student-card'
 import { cn } from '@/lib/utils'
 
 type StudentCategory = 'ensia' | 'external'
+
+const CATEGORY_OPTIONS = [
+  { value: 'ensia', label: 'ENSIA student' },
+  { value: 'external', label: 'Student at another school' },
+] as const satisfies readonly { value: StudentCategory; label: string }[]
+
+const CHECK_FIELDS = 'Please check the highlighted fields and submit again.'
 
 interface PlayerDraft {
   key: number
@@ -77,7 +85,17 @@ export function RegistrationForm() {
           ],
     )
 
-  const removePlayer = (index: number) => setPlayers((list) => list.filter((_, i) => i !== index))
+  const removePlayer = (index: number) => {
+    setPlayers((list) => list.filter((_, i) => i !== index))
+    // Errors are stored by position, so they would point at the wrong player now.
+    setErrors({})
+  }
+
+  const showFieldErrors = (fieldErrors: Record<string, string>, message: string) => {
+    setErrors(fieldErrors)
+    setResult({ kind: 'error', message })
+    focusFirstError()
+  }
 
   const focusFirstError = () =>
     requestAnimationFrame(() =>
@@ -127,30 +145,33 @@ export function RegistrationForm() {
       declaration,
     }
 
-    const local = registrationSchema.safeParse(cleaned)
-    if (!local.success) {
-      setErrors(issuesToErrors(local.error.issues))
-      focusFirstError()
-      return
-    }
-    setErrors({})
     setSubmitting(true)
 
     try {
+      const local = registrationSchema.safeParse(cleaned)
+      const localErrors = local.success ? {} : issuesToErrors(local.error.issues)
+      for (const [index, player] of applicationPlayers.entries()) {
+        if (player.category !== 'external') continue
+        const card = await checkStudentCard(players[index].studentCard)
+        if (!card.ok) localErrors[`players.${index}.studentCard`] = card.error
+      }
+      if (Object.keys(localErrors).length > 0) {
+        showFieldErrors(localErrors, CHECK_FIELDS)
+        return
+      }
+      setErrors({})
+
       const formData = new FormData()
       formData.set('application', JSON.stringify(cleaned))
-      players.forEach((player, index) => {
-        if (index === 0 ? leader.category === 'external' : player.category === 'external') {
-          const file = index === 0 ? players[0].studentCard : player.studentCard
-          if (file) formData.set(`studentCard-${index}`, file)
-        }
+      applicationPlayers.forEach((player, index) => {
+        const file = players[index].studentCard
+        if (player.category === 'external' && file) formData.set(`studentCard-${index}`, file)
       })
 
       const res = await fetch('/api/register', { method: 'POST', body: formData })
       const data = await res.json().catch(() => ({}))
-      if (res.status === 422 && data.errors) {
-        setErrors(data.errors)
-        focusFirstError()
+      if (!res.ok && data.errors) {
+        showFieldErrors(data.errors, data.message ?? CHECK_FIELDS)
       } else if (!res.ok) {
         setResult({ kind: 'error', message: data.message ?? 'Something went wrong. Please try again.' })
       } else if (data.ok) {
@@ -180,8 +201,7 @@ export function RegistrationForm() {
           />
           <SelectField
             label="Student category"
-            placeholder="Choose category"
-            options={['ensia', 'external']}
+            options={CATEGORY_OPTIONS}
             value={leader.category}
             onChange={(event) => setLeader({ ...leader, category: event.target.value as StudentCategory })}
             error={errors['leader.category']}
@@ -279,8 +299,7 @@ export function RegistrationForm() {
                   {isLeader ? null : (
                     <SelectField
                       label="Student category"
-                      placeholder="Choose category"
-                      options={['ensia', 'external']}
+                      options={CATEGORY_OPTIONS}
                       value={category}
                       onChange={(event) => updatePlayer(index, { category: event.target.value as StudentCategory })}
                     />

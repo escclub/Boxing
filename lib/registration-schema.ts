@@ -23,6 +23,8 @@ const studentIdSchema = z
   .min(3, 'Enter the student ID.')
   .max(32)
   .regex(/^[A-Za-z0-9-]+$/, 'Use letters, numbers and dashes only.')
+  // One spelling per ID, so abc-1 and ABC-1 are the same student.
+  .toUpperCase()
 
 const ensiaPlayerSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter the full name.').max(100),
@@ -49,7 +51,10 @@ export const registrationSchema = z
       institutionName: z.string().trim().optional(),
     }),
     team: z.object({
-      name: z.string().trim().min(2, 'Enter a team name.').max(40),
+      name: z
+        .string()
+        .transform((name) => name.trim().replace(/\s+/g, ' '))
+        .pipe(z.string().min(2, 'Enter a team name.').max(40, 'Use 40 characters or fewer.')),
       leaderPhone: z
         .string()
         .trim()

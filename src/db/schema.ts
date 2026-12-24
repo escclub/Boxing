@@ -53,6 +53,7 @@ export const teams = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex('teams_name_lower_idx').on(sql`lower(${table.name})`),
     check('teams_leader_phone_check', sql`char_length(${table.leaderPhone}) between 7 and 32`),
   ],
 )
@@ -73,6 +74,7 @@ export const players = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex('players_student_id_lower_idx').on(sql`lower(${table.studentId})`),
     check(
       'players_category_fields_check',
       sql`(
@@ -113,6 +115,13 @@ export const teamClubPreferences = pgTable(
     check('team_club_preferences_rank_check', sql`${table.preferenceRank} between 1 and 6`),
   ],
 )
+
+/** Short-lived request counters. Keys are hashes, so no IP address is stored. */
+export const rateLimits = pgTable('rate_limits', {
+  key: varchar('key', { length: 100 }).primaryKey(),
+  count: integer('count').notNull(),
+  windowStart: timestamp('window_start', { withTimezone: true }).defaultNow().notNull(),
+})
 
 export const allocationRuns = pgTable('allocation_runs', {
   id: uuid('id').primaryKey().defaultRandom(),

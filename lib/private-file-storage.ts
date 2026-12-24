@@ -16,12 +16,11 @@ function s3Client() {
   })
 }
 
-export function getStudentCardKey(fileName: string) {
-  const extension = path.extname(fileName).toLowerCase().slice(0, 10)
+export function getStudentCardKey(extension: string) {
   return `student-cards/${randomUUID()}${extension}`
 }
 
-export async function savePrivateFile(key: string, file: File) {
+export async function savePrivateFile(key: string, file: File, contentType: string) {
   const bytes = new Uint8Array(await file.arrayBuffer())
 
   if (process.env.STUDENT_CARD_BUCKET) {
@@ -30,7 +29,7 @@ export async function savePrivateFile(key: string, file: File) {
         Bucket: process.env.STUDENT_CARD_BUCKET,
         Key: key,
         Body: bytes,
-        ContentType: file.type || 'application/octet-stream',
+        ContentType: contentType,
         CacheControl: 'private, max-age=0',
       }),
     )

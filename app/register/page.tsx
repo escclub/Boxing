@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { connection } from 'next/server'
 import { RegistrationForm } from '@/components/register/registration-form'
 import { PitchBackdrop } from '@/components/site/pitch-backdrop'
 import { SiteFooter } from '@/components/site/site-footer'
@@ -9,7 +10,10 @@ export const metadata: Metadata = {
   description: 'Team leaders register a full squad of 6 to 10 players and rank the six clubs.',
 }
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  // Check the registration window on every visit. Without this the page is built once
+  // and keeps showing whatever was true at build time.
+  await connection()
   const open = isRegistrationOpen()
   return (
     <>

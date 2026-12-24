@@ -52,11 +52,9 @@ export function SelectField({
   hint,
   className,
   options,
-  placeholder,
   ...props
 }: BaseProps & {
-  options: readonly string[]
-  placeholder: string
+  options: readonly { value: string; label: string }[]
 } & Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'className'>) {
   const id = useId()
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
@@ -72,10 +70,9 @@ export function SelectField({
         aria-describedby={describedBy}
         {...props}
       >
-        <option value="">{placeholder}</option>
         {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
+          <option key={o.value} value={o.value}>
+            {o.label}
           </option>
         ))}
       </select>
