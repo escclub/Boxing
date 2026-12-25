@@ -341,13 +341,13 @@
     "all": "Tous",
     "status": "Statut",
     "school": "École",
-    "apply": "Appliquer",
     "clear": "Effacer les filtres",
     "none": "Aucun résultat.",
     "searchTeams": "Équipe, joueur, e-mail, numéro ou téléphone",
-    "exportSheet": "Télécharger le tableau (.xlsx)",
+    "exportCsv": "Télécharger tous les détails (.csv)",
+    "exportExcel": "La même chose pour Excel (.xlsx)",
     "exportEmails": "Télécharger les e-mails (.txt)",
-    "exportNote": "Les téléchargements suivent les filtres ci-dessus et n'incluent jamais les brouillons.",
+    "exportNote": "Une ligne par joueur, avec tous les détails de l'équipe. Les téléchargements suivent les filtres ci-dessus et n'incluent jamais les brouillons. Pour Excel, prenez le fichier .xlsx : il garde les zéros au début des téléphones et des numéros d'étudiant.",
     "team": "Équipe",
     "leader": "Responsable",
     "players": "Joueurs",
@@ -428,7 +428,7 @@
         "update": "a modifié les paramètres"
       },
       "export": {
-        "teams": "a téléchargé le tableau des inscriptions",
+        "teams": "a téléchargé les inscriptions",
         "emails": "a téléchargé la liste des e-mails"
       }
     }

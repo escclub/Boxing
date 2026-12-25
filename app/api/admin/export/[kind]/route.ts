@@ -1,32 +1,43 @@
-import { buildEmailList, buildRegistrationsSheet } from '@/lib/admin/export'
+import { buildCsv, buildEmailList, buildExcelFile } from '@/lib/admin/export'
 import { filterSchema, listPlayersForExport } from '@/lib/admin/registrations'
 import { recordAudit } from '@/lib/audit'
 import { currentAdmin } from '@/lib/session'
 import { db } from '@/src/db'
 
-const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+const FILES = {
+  csv: { name: 'registrations', type: 'text/csv; charset=utf-8', build: buildCsv, action: 'export.teams' },
+  xlsx: {
+    name: 'registrations',
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    build: buildExcelFile,
+    action: 'export.teams',
+  },
+  txt: { name: 'emails', type: 'text/plain; charset=utf-8', build: buildEmailList, action: 'export.emails' },
+} as const
+
+const isKind = (kind: string): kind is keyof typeof FILES => Object.hasOwn(FILES, kind)
 
 export async function GET(request: Request, { params }: { params: Promise<{ kind: string }> }) {
   const admin = await currentAdmin()
   const { kind } = await params
   // The same answer for "not an admin" and "does not exist".
-  if (!admin || (kind !== 'teams' && kind !== 'emails')) return new Response('Not found', { status: 404 })
+  if (!admin || !isKind(kind)) return new Response('Not found', { status: 404 })
 
+  const file = FILES[kind]
   const filters = filterSchema.parse(Object.fromEntries(new URL(request.url).searchParams))
   const rows = await listPlayersForExport(filters)
-  const file = kind === 'teams' ? await buildRegistrationsSheet(rows) : buildEmailList(rows)
+  const content = await file.build(rows)
   await recordAudit(db, admin, {
-    action: `export.${kind}`,
+    action: file.action,
     entityType: 'export',
-    after: { players: rows.length, ...filters },
+    after: { file: kind, players: rows.length, ...filters },
   })
 
   const day = new Date().toISOString().slice(0, 10)
-  const name = kind === 'teams' ? `registrations-${day}.xlsx` : `emails-${day}.txt`
-  return new Response(typeof file === 'string' ? file : new Uint8Array(file), {
+  return new Response(typeof content === 'string' ? content : new Uint8Array(content), {
     headers: {
-      'Content-Type': kind === 'teams' ? XLSX : 'text/plain; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${name}"`,
+      'Content-Type': file.type,
+      'Content-Disposition': `attachment; filename="${file.name}-${day}.${kind}"`,
       'Cache-Control': 'private, no-store',
     },
   })

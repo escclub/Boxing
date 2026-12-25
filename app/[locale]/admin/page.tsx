@@ -1,10 +1,8 @@
-import { Download } from 'lucide-react'
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Filters } from '@/components/admin/filters'
 import { StatusBadge } from '@/components/team-status'
-import { buttonClass } from '@/components/ui/form'
-import { getPathname, Link } from '@/i18n/navigation'
+import { Link } from '@/i18n/navigation'
 import { countByStatus, filterSchema, listRegistrations } from '@/lib/admin/registrations'
 import { getSchools } from '@/lib/schools'
 import { requireAdmin } from '@/lib/session'
@@ -29,7 +27,6 @@ export default async function RegistrationsPage({
     countByStatus(),
     getSchools(),
   ])
-  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value))
   const nameOf = (name: string) => name || t('admin.unnamed')
 
   return (
@@ -42,7 +39,6 @@ export default async function RegistrationsPage({
       </div>
 
       <Filters
-        action={getPathname({ href: '/admin', locale })}
         search={{ label: t('admin.searchTeams'), value: filters.q }}
         selects={[
           {
@@ -67,19 +63,14 @@ export default async function RegistrationsPage({
             ],
           },
         ]}
-        apply={t('admin.apply')}
         clear={t('admin.clear')}
+        downloads={[
+          { label: t('admin.exportCsv'), href: '/api/admin/export/csv' },
+          { label: t('admin.exportExcel'), href: '/api/admin/export/xlsx' },
+          { label: t('admin.exportEmails'), href: '/api/admin/export/txt' },
+        ]}
       />
-
-      <div className="flex flex-wrap items-center gap-3">
-        {(['teams', 'emails'] as const).map((kind) => (
-          <a key={kind} href={`/api/admin/export/${kind}?${query}`} download className={buttonClass('outline', 'small')}>
-            <Download className="size-4" aria-hidden="true" />
-            {kind === 'teams' ? t('admin.exportSheet') : t('admin.exportEmails')}
-          </a>
-        ))}
-        <p className="text-sm text-muted-foreground">{t('admin.exportNote')}</p>
-      </div>
+      <p className="-mt-3 max-w-3xl text-sm text-muted-foreground">{t('admin.exportNote')}</p>
 
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-border bg-card p-6">{t('admin.none')}</p>

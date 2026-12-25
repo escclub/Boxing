@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { Filters } from '@/components/admin/filters'
 import { UserControls } from '@/components/admin/user-controls'
 import { buttonClass } from '@/components/ui/form'
-import { getPathname, Link } from '@/i18n/navigation'
+import { Link } from '@/i18n/navigation'
 import { listUsers, USERS_PER_PAGE } from '@/lib/admin/users'
 import { requireAdmin } from '@/lib/session'
 import { formatDate } from '@/lib/time'
@@ -37,7 +37,6 @@ export default async function UsersPage({
         {t('admin.users')} <span className="text-accent">{total}</span>
       </h1>
       <Filters
-        action={getPathname({ href: '/admin/users', locale })}
         search={{ label: t('admin.searchUsers'), value: filters.q }}
         selects={[
           {
@@ -50,7 +49,6 @@ export default async function UsersPage({
             ],
           },
         ]}
-        apply={t('admin.apply')}
         clear={t('admin.clear')}
       />
 

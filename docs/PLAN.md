@@ -103,8 +103,8 @@ If time runs short, cut from the bottom. Steps 1 to 3 are the league; steps 4 an
 
 **Admin console**
 - Sign-in protected area, usable on a phone.
-- Registrations table with search and filters by status and school. Open a team to see its players, ranking and phone number.
-- Exports in one click: all data as a sheet, and a plain list of emails. The sheet opens correctly in Excel with Arabic names, and text that Excel could run as a formula is neutralised.
+- Registrations table with search and filters by status and school that apply while typing. Open a team to see its players, ranking and phone number.
+- Exports in one click, following the filters on screen: every detail of every player and team as CSV, the same table for Excel, and a plain list of emails. Arabic names open correctly, and text that a spreadsheet could run as a formula is neutralised.
 - Edit or remove players, edit any team field, change the registration window.
 - Users and roles. Audit log.
 

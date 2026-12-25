@@ -1,10 +1,21 @@
 import 'server-only'
 import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 import { teamDraftSchema } from '@/lib/teams/schema'
 import type { TeamStatus } from '@/lib/teams/service'
 import { db } from '@/src/db'
-import { clubs, players, schools, teamClubPreferences, teamDrafts, teams, teamStatusEnum, users } from '@/src/db/schema'
+import {
+  clubs,
+  players,
+  schoolDomains,
+  schools,
+  teamClubPreferences,
+  teamDrafts,
+  teams,
+  teamStatusEnum,
+  users,
+} from '@/src/db/schema'
 
 /** Read from the address bar; anything unexpected counts as "no filter". */
 export const filterSchema = z.object({
@@ -108,12 +119,13 @@ export async function countByStatus(): Promise<Record<TeamStatus, number>> {
   return counts
 }
 
-/** One row per player, for the sheet and the email list. Drafts are not included. */
+/** Everything about each team, one row per player. Drafts are not included. */
 export async function listPlayersForExport(filters: Filters) {
   const ranking = sql<string[]>`(
     select array_agg(${clubs.name} order by ${teamClubPreferences.preferenceRank})
     from ${teamClubPreferences} join ${clubs} on ${clubs.id} = ${teamClubPreferences.clubId}
     where ${teamClubPreferences.teamId} = ${teams.id})`
+  const playerSchools = alias(schools, 'player_schools')
   return db
     .select({
       teamId: teams.id,
@@ -121,16 +133,23 @@ export async function listPlayersForExport(filters: Filters) {
       status: teams.status,
       school: schools.name,
       leaderPhone: teams.leaderPhone,
+      declarationAccepted: teams.declarationAccepted,
       submittedAt: teams.submittedAt,
+      updatedAt: teams.updatedAt,
+      playerCount: sql<number>`(count(*) over (partition by ${teams.id}))::int`,
+      position: players.position,
       fullName: players.fullName,
       email: players.email,
       studentId: players.studentId,
       isLeader: players.isLeader,
+      playerSchool: playerSchools.name,
       ranking,
     })
     .from(teams)
     .innerJoin(schools, eq(schools.id, teams.schoolId))
     .innerJoin(players, eq(players.teamId, teams.id))
+    .leftJoin(schoolDomains, eq(schoolDomains.domain, sql`lower(split_part(${players.email}, '@', 2))`))
+    .leftJoin(playerSchools, eq(playerSchools.id, schoolDomains.schoolId))
     .where(teamConditions(filters))
     .orderBy(asc(teams.submittedAt), asc(teams.id), asc(players.position))
 }

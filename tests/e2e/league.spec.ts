@@ -159,6 +159,44 @@ test('an admin decides whether a team may mix schools', async () => {
   await expect(page.getByText('Your changes are saved')).toBeVisible()
 })
 
+test('the admin search follows the typing, without a button', async () => {
+  const page = adminPage
+  await page.goto('/admin')
+  const search = page.getByLabel('Team, player, email, ID or phone')
+  const team = page.getByRole('link', { name: 'The Falcons' })
+  await expect(page.getByRole('button', { name: 'Apply' })).toHaveCount(0)
+
+  // Slower than the pause, so the list updates between letters: nothing typed may be lost.
+  await search.pressSequentially('nobody here', { delay: 300 })
+  await expect(page.getByText('Nothing matches')).toBeVisible()
+  await expect(search).toHaveValue('nobody here')
+  await expect(search).toBeFocused()
+  await expect(page).toHaveURL('/admin?q=nobody+here')
+
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(team).toBeVisible()
+  await expect(search).toHaveValue('')
+  await expect(page).toHaveURL('/admin')
+
+  await page.getByLabel('Status').selectOption('rejected')
+  await expect(page.getByText('Nothing matches')).toBeVisible()
+  await page.getByLabel('Status').selectOption('submitted')
+  await expect(team).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('Status')).toHaveValue('submitted')
+
+  // The menu link drops the filters, and the fields follow.
+  await page.getByRole('navigation').getByRole('link', { name: 'Registrations' }).click()
+  await expect(page).toHaveURL('/admin')
+  await expect(page.getByLabel('Status')).toHaveValue('')
+
+  await page.goto('/admin/users')
+  await page.getByLabel('Name or email').pressSequentially('captain@nowhere')
+  await expect(page.getByText('Nothing matches')).toBeVisible()
+  await page.getByLabel('Name or email').fill(leader.email)
+  await expect(page.getByRole('listitem').filter({ hasText: leader.email })).toBeVisible()
+})
+
 test('an admin finds, corrects and exports the team', async () => {
   const page = adminPage
   await page.goto('/admin?q=sid-903')
@@ -173,9 +211,29 @@ test('an admin finds, corrects and exports the team', async () => {
   await expect(page.getByRole('listitem').filter({ hasText: 'Corrected Member' }).first()).toBeVisible()
 
   await page.goto('/admin')
+  const [csv] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Download all details (.csv)' }).click(),
+  ])
+  expect(csv.suggestedFilename()).toMatch(/^registrations-.*\.csv$/)
+  const lines = readFileSync(await csv.path(), 'utf8').trim().split('\r\n')
+  expect(lines).toHaveLength(1 + 6)
+  expect(lines[0]).toContain('Full name,School email,Student ID,Player school,Leader phone,Club choice 1')
+  expect(lines[1]).toMatch(/^The Falcons,submitted,ENSIA,6,1,Leader,Leader Person,leader@ensia\.edu\.dz,SID-900,ENSIA,0550123456,/)
+  expect(lines[5]).toMatch(/^The Falcons,submitted,ENSIA,6,5,Player,Squad Member 4,member4@esi\.dz,SID-904,ESI,0550123456,/)
+
+  // A download follows what is typed, even straight after typing.
+  await page.getByLabel('Team, player, email, ID or phone').fill('nobody')
+  const [empty] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Download all details (.csv)' }).click(),
+  ])
+  expect(readFileSync(await empty.path(), 'utf8').trim().split('\r\n')).toHaveLength(1)
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+
   const [sheet] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('link', { name: 'Download sheet (.xlsx)' }).click(),
+    page.getByRole('link', { name: 'Same for Excel (.xlsx)' }).click(),
   ])
   expect(sheet.suggestedFilename()).toMatch(/^registrations-.*\.xlsx$/)
   const content = Object.values(unzip(readFileSync(await sheet.path()))).join('\n')
@@ -201,7 +259,7 @@ test('visitors and other leaders cannot reach admin pages or private details', a
   const visitor = await playwright.request.newContext({ baseURL })
   const secrets = [leader.email, 'member1@ensia.edu.dz', 'SID-90', '0550123456', 'Renamed Member', leader.name]
   for (const request of [visitor, strangerPage.request]) {
-    for (const url of ['/api/admin/export/teams', '/api/admin/export/emails']) {
+    for (const url of ['/api/admin/export/csv', '/api/admin/export/xlsx', '/api/admin/export/txt']) {
       expect((await request.get(url)).status(), url).toBe(404)
     }
     for (const url of [

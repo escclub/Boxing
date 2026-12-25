@@ -341,13 +341,13 @@
     "all": "All",
     "status": "Status",
     "school": "School",
-    "apply": "Apply",
     "clear": "Clear filters",
     "none": "Nothing matches.",
     "searchTeams": "Team, player, email, ID or phone",
-    "exportSheet": "Download sheet (.xlsx)",
+    "exportCsv": "Download all details (.csv)",
+    "exportExcel": "Same for Excel (.xlsx)",
     "exportEmails": "Download emails (.txt)",
-    "exportNote": "Downloads follow the filters above and never include drafts.",
+    "exportNote": "One row per player, with all the details of the team. Downloads follow the filters above and never include drafts. To open it in Excel, take the .xlsx file: it keeps the zeros at the start of phone numbers and IDs.",
     "team": "Team",
     "leader": "Leader",
     "players": "Players",
@@ -428,7 +428,7 @@
         "update": "changed the settings"
       },
       "export": {
-        "teams": "downloaded the registrations sheet",
+        "teams": "downloaded the registrations",
         "emails": "downloaded the email list"
       }
     }
