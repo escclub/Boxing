@@ -3,9 +3,11 @@
 import { useState } from 'react'
 import { useAction } from '@/components/admin/use-action'
 import { TextField } from '@/components/register/form-controls'
-import { buttonClass, Notice } from '@/components/ui/form'
+import { adminButton } from '@/components/admin/ui'
+import { Notice } from '@/components/ui/form'
 import { useRouter } from '@/i18n/navigation'
 import { deleteTeamAction } from '@/lib/admin/actions'
+import { cn } from '@/lib/utils'
 
 export function DeleteTeam({ id, name, players }: { id: string; name: string; players: number }) {
   const { t, busy, message, run } = useAction()
@@ -19,7 +21,7 @@ export function DeleteTeam({ id, name, players }: { id: string; name: string; pl
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl border border-destructive p-5">
+    <form onSubmit={submit} className="flex flex-col gap-5">
       <p>{t('admin.deleteTeamText', { count: players })}</p>
       <TextField
         label={t('admin.deleteTeamConfirm')}
@@ -36,7 +38,7 @@ export function DeleteTeam({ id, name, players }: { id: string; name: string; pl
         onChange={(event) => setReason(event.target.value)}
       />
       {message?.tone === 'bad' && <Notice tone="bad">{message.text}</Notice>}
-      <button type="submit" disabled={busy || typed.trim() !== name} className={buttonClass('danger')}>
+      <button type="submit" disabled={busy || typed.trim() !== name} className={cn(adminButton('danger'), 'self-start')}>
         {t('admin.deleteTeamButton')}
       </button>
     </form>

@@ -101,26 +101,39 @@ export function FormSection({
   title,
   step,
   description,
+  compact = false,
   children,
 }: {
   title: string
   step: number
+  /** Without the number and the large title, for the admin panel. */
+  compact?: boolean
   description?: string
   children: React.ReactNode
 }) {
   return (
-    <fieldset className="min-w-0 rounded-3xl border border-border bg-card/80 p-4 sm:p-8">
+    <fieldset
+      className={cn('min-w-0', compact ? 'pb-4' : 'rounded-3xl border border-border bg-card/80 p-4 sm:p-8')}
+    >
       <legend className="sr-only">{title}</legend>
-      <div className="mb-6 flex items-start gap-4">
-        <span
-          aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-accent font-display text-lg font-bold text-accent"
-        >
-          {step}
-        </span>
+      <div className={cn('flex items-start gap-4', compact ? 'mb-4' : 'mb-6')}>
+        {!compact && (
+          <span
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-accent font-display text-lg font-bold text-accent"
+          >
+            {step}
+          </span>
+        )}
         <div>
-          <h2 className="font-display text-3xl font-bold uppercase leading-none tracking-wide">{title}</h2>
-          {description && <p className="mt-2 text-muted-foreground">{description}</p>}
+          <h2
+            className={
+              compact ? 'text-lg font-semibold' : 'font-display text-3xl font-bold uppercase leading-none tracking-wide'
+            }
+          >
+            {title}
+          </h2>
+          {description && <p className={cn('text-muted-foreground', compact ? 'mt-1 text-sm' : 'mt-2')}>{description}</p>}
         </div>
       </div>
       {children}

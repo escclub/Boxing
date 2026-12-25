@@ -61,6 +61,24 @@
   --radius: 0.75rem;
 }
 
+/*
+  The admin panel: the same brand, tuned for long lists and forms. Blue shows where you are,
+  pink is for the one action that saves, and grey lines keep the tables calm. Menus and windows
+  open outside the panel, so they carry this class too.
+*/
+.admin {
+  --background: #060c1a;
+  --card: #0d1729;
+  --popover: #15223a;
+  --secondary: #15223a;
+  --muted: #15223a;
+  --muted-foreground: #a3b4cc;
+  --destructive: #ff7b7e;
+  --border: rgb(163 180 204 / 0.14);
+  --input: rgb(163 180 204 / 0.34);
+  --radius: 0.5rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -165,6 +183,12 @@ a.bg-primary,
 button.bg-primary {
   background-image: linear-gradient(100deg, #b4497f 0%, #6a3f7e 45%, #243a75 100%);
   color: #fff;
+}
+
+.admin a.bg-primary,
+.admin button.bg-primary {
+  background-image: none;
+  color: var(--primary-foreground);
 }
 
 h1 .text-primary,

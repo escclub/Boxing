@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { LanguageSwitch } from '@/components/site/language-switch'
 import { LeagueMark } from '@/components/site/league-mark'
-import { Link, getPathname } from '@/i18n/navigation'
+import { Link, getPathname, usePathname } from '@/i18n/navigation'
 import { authClient } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +23,7 @@ const bigLinkClass =
 export function SiteHeader({ leagueName, user }: { leagueName: string; user: { isAdmin: boolean } | null }) {
   const t = useTranslations('header')
   const locale = useLocale()
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const close = () => setOpen(false)
@@ -40,6 +41,9 @@ export function SiteHeader({ leagueName, user }: { leagueName: string; user: { i
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
+
+  // The admin panel has its own menu. Anyone else sees "page not found" there, with this one.
+  if (user?.isAdmin && /^\/admin(\/|$)/.test(pathname)) return null
 
   const signOut = async () => {
     await authClient.signOut()

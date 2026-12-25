@@ -10,6 +10,16 @@ const admin = { name: 'Admin Person', displayName: 'boss', email: 'admin@ensia.e
 const leader = { name: 'Leader Person', displayName: 'captain', email: 'leader@ensia.edu.dz' }
 const stranger = { name: 'Other Person', displayName: 'other', email: 'other@ensia.edu.dz' }
 
+/** The admin panel keeps its downloads in one menu. */
+async function download(page: Page, file: string) {
+  await page.getByRole('button', { name: 'Export' }).click()
+  const [result] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: file }).click(),
+  ])
+  return { name: result.suggestedFilename(), content: readFileSync(await result.path()) }
+}
+
 let adminPage: Page
 let leaderPage: Page
 let strangerPage: Page
@@ -178,17 +188,31 @@ test('the admin search follows the typing, without a button', async () => {
   await expect(search).toHaveValue('')
   await expect(page).toHaveURL('/admin')
 
-  await page.getByLabel('Status').selectOption('rejected')
+  const status = page.getByRole('group', { name: 'Status' })
+  await status.getByRole('button', { name: 'Rejected 0' }).click()
   await expect(page.getByText('Nothing matches')).toBeVisible()
-  await page.getByLabel('Status').selectOption('submitted')
+  await status.getByRole('button', { name: 'Submitted 1' }).click()
   await expect(team).toBeVisible()
+  await expect(page.getByText('Results: 1')).toBeVisible()
   await page.reload()
-  await expect(page.getByLabel('Status')).toHaveValue('submitted')
+  await expect(status.getByRole('button', { name: 'Submitted 1' })).toHaveAttribute('aria-pressed', 'true')
+
+  // The school list works with the keyboard alone.
+  const school = page.getByRole('combobox', { name: 'School' })
+  await expect(school).toHaveText('All schools')
+  await school.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('option', { name: 'ESI' })).toBeVisible()
+  await page.keyboard.type('ES')
+  await page.keyboard.press('Enter')
+  await expect(school).toHaveText('ESI')
+  await expect(page.getByText('Nothing matches')).toBeVisible()
 
   // The menu link drops the filters, and the fields follow.
   await page.getByRole('navigation').getByRole('link', { name: 'Registrations' }).click()
   await expect(page).toHaveURL('/admin')
-  await expect(page.getByLabel('Status')).toHaveValue('')
+  await expect(status.getByRole('button', { name: 'All 1' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(school).toHaveText('All schools')
 
   await page.goto('/admin/users')
   await page.getByLabel('Name or email').pressSequentially('captain@nowhere')
@@ -211,12 +235,9 @@ test('an admin finds, corrects and exports the team', async () => {
   await expect(page.getByRole('listitem').filter({ hasText: 'Corrected Member' }).first()).toBeVisible()
 
   await page.goto('/admin')
-  const [csv] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('link', { name: 'Download all details (.csv)' }).click(),
-  ])
-  expect(csv.suggestedFilename()).toMatch(/^registrations-.*\.csv$/)
-  const lines = readFileSync(await csv.path(), 'utf8').trim().split('\r\n')
+  const csv = await download(page, 'All details (CSV)')
+  expect(csv.name).toMatch(/^registrations-.*\.csv$/)
+  const lines = csv.content.toString('utf8').trim().split('\r\n')
   expect(lines).toHaveLength(1 + 6)
   expect(lines[0]).toContain('Full name,School email,Student ID,Player school,Leader phone,Club choice 1')
   expect(lines[1]).toMatch(/^The Falcons,submitted,ENSIA,6,1,Leader,Leader Person,leader@ensia\.edu\.dz,SID-900,ENSIA,0550123456,/)
@@ -224,27 +245,18 @@ test('an admin finds, corrects and exports the team', async () => {
 
   // A download follows what is typed, even straight after typing.
   await page.getByLabel('Team, player, email, ID or phone').fill('nobody')
-  const [empty] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('link', { name: 'Download all details (.csv)' }).click(),
-  ])
-  expect(readFileSync(await empty.path(), 'utf8').trim().split('\r\n')).toHaveLength(1)
+  const empty = await download(page, 'All details (CSV)')
+  expect(empty.content.toString('utf8').trim().split('\r\n')).toHaveLength(1)
   await page.getByRole('button', { name: 'Clear filters' }).click()
 
-  const [sheet] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('link', { name: 'Same for Excel (.xlsx)' }).click(),
-  ])
-  expect(sheet.suggestedFilename()).toMatch(/^registrations-.*\.xlsx$/)
-  const content = Object.values(unzip(readFileSync(await sheet.path()))).join('\n')
+  const sheet = await download(page, 'All details (Excel)')
+  expect(sheet.name).toMatch(/^registrations-.*\.xlsx$/)
+  const content = Object.values(unzip(sheet.content)).join('\n')
   for (const text of ['The Falcons', 'Corrected Member', 'SID-905', 'member5@ensia.edu.dz', '0550123456']) {
     expect(content).toContain(text)
   }
-  const [list] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('link', { name: 'Download emails (.txt)' }).click(),
-  ])
-  expect(readFileSync(await list.path(), 'utf8').trim().split('\r\n')).toHaveLength(6)
+  const list = await download(page, 'Email list (TXT)')
+  expect(list.content.toString('utf8').trim().split('\r\n')).toHaveLength(6)
 
   await page.goto('/admin/audit')
   await expect(page.getByText('downloaded the email list')).toBeVisible()
@@ -291,9 +303,66 @@ test('changing role or skipping verification through the API is refused', async 
   const row = adminPage.getByRole('listitem').filter({ hasText: fresh })
   // Either the account was refused, or it exists without any extra rights.
   if (await row.count()) {
-    await expect(row.getByRole('combobox')).toHaveValue('participant')
+    await expect(row.getByRole('combobox')).toHaveText('Participant')
     await expect(row.getByText('Email not verified')).toBeVisible()
   }
+})
+
+test('an admin gives a role after confirming it, and takes it back', async () => {
+  await adminPage.goto(`/admin/users?q=${stranger.email}`)
+  const role = adminPage.getByRole('combobox', { name: `Role of ${stranger.name}` })
+  const choose = async (name: string) => {
+    await role.click()
+    await adminPage.getByRole('option', { name }).click()
+  }
+  await choose('Admin')
+  await adminPage.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(role).toHaveText('Participant')
+  await choose('Admin')
+  await adminPage.getByRole('alertdialog').getByRole('button', { name: 'Make admin' }).click()
+  await expect(role).toHaveText('Admin')
+  await adminPage.reload()
+  await expect(role).toHaveText('Admin')
+  await choose('Participant')
+  await expect(adminPage.getByText('Saved.')).toBeVisible()
+  await adminPage.reload()
+  await expect(role).toHaveText('Participant')
+})
+
+test('the admin panel fits phones, tablets and laptops in every language', async () => {
+  const page = await adminPage.context().newPage()
+  const problems: string[] = []
+  page.on('pageerror', (error) => problems.push(String(error)))
+  page.on('console', (message) => {
+    // Missing files are reported below, by name.
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load')) problems.push(message.text())
+  })
+  // Vercel's visit counter only exists on Vercel.
+  page.on('response', (response) => {
+    if (response.status() >= 400 && !response.url().includes('/_vercel/')) problems.push(response.url())
+  })
+  await page.goto('/admin')
+  const team = await page.getByRole('link', { name: 'The Falcons' }).getAttribute('href')
+  for (const prefix of ['', '/fr', '/ar']) {
+    for (const path of ['/admin', '/admin/users', '/admin/schools', '/admin/settings', '/admin/audit', team!]) {
+      await page.goto(prefix + path)
+      await expect(page.locator('h1')).toHaveCount(1)
+      for (const width of [360, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 })
+        const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        expect(extra, `${prefix}${path} is too wide at ${width}px`).toBeLessThanOrEqual(0)
+      }
+    }
+  }
+  expect(problems).toEqual([])
+
+  // The panel has its own menu: the site's header is gone, and the account menu leads back.
+  await page.goto('/ar/admin')
+  await page.getByRole('button', { name: 'Admin Person' }).click()
+  await page.getByRole('menuitemradio', { name: 'English' }).click()
+  await expect(page).toHaveURL('/admin')
+  await expect(page.locator('header').getByText('How it works')).toHaveCount(0)
+  await page.close()
 })
 
 test('a forgotten password can be replaced once', async () => {
@@ -323,9 +392,22 @@ test('a forgotten password can be replaced once', async () => {
 
 test('a blocked account is signed out and stays out', async () => {
   await adminPage.goto(`/admin/users?q=${stranger.email}`)
-  adminPage.once('dialog', (dialog) => dialog.accept())
-  await adminPage.getByRole('button', { name: 'Block', exact: true }).click()
-  await expect(adminPage.getByRole('button', { name: 'Unblock' })).toBeVisible()
+  const row = adminPage.getByRole('listitem').filter({ hasText: stranger.email })
+  const more = row.getByRole('button', { name: `More actions for ${stranger.name}` })
+  const block = async (answer: string) => {
+    await more.click()
+    await adminPage.getByRole('menuitem', { name: 'Block', exact: true }).click()
+    const question = adminPage.getByRole('alertdialog', { name: `Block ${stranger.name}?` })
+    await question.getByRole('button', { name: answer, exact: true }).click()
+    await expect(question).toHaveCount(0)
+  }
+  await block('Cancel')
+  await expect(row.getByText('Blocked')).toHaveCount(0)
+  await block('Block')
+  await expect(row.getByText('Blocked')).toBeVisible()
+  await more.click()
+  await expect(adminPage.getByRole('menuitem', { name: 'Unblock' })).toBeVisible()
+  await adminPage.keyboard.press('Escape')
 
   await strangerPage.goto('/team')
   await expect(strangerPage).toHaveURL(/\/sign-in/)

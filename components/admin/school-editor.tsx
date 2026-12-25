@@ -1,9 +1,12 @@
 'use client'
 
+import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { useConfirm } from '@/components/admin/confirm'
+import { Switch } from '@/components/admin/switch'
+import { adminButton, Outcome } from '@/components/admin/ui'
 import { useAction } from '@/components/admin/use-action'
 import { TextField } from '@/components/register/form-controls'
-import { buttonClass, Notice } from '@/components/ui/form'
 import { useFieldErrors } from '@/components/use-field-errors'
 import { deleteSchoolAction, saveSchoolAction } from '@/lib/admin/actions'
 import type { School } from '@/lib/schools'
@@ -13,6 +16,7 @@ const blank = { name: '', domains: '', teamSlots: '1', active: true }
 export function SchoolEditor({ school }: { school: School | null }) {
   const { t, busy, errors, message, run } = useAction()
   const errorText = useFieldErrors(errors)
+  const [ask, dialog] = useConfirm()
   const [values, setValues] = useState(
     school
       ? {
@@ -28,10 +32,15 @@ export function SchoolEditor({ school }: { school: School | null }) {
     event.preventDefault()
     if ((await run(() => saveSchoolAction(school?.id ?? null, values))) && !school) setValues(blank)
   }
-  const remove = () => {
-    if (school && window.confirm(t('admin.deleteSchoolConfirm', { name: school.name }))) {
-      void run(() => deleteSchoolAction(school.id))
-    }
+  const remove = async () => {
+    if (!school) return
+    const sure = await ask({
+      title: t('admin.deleteSchoolTitle', { name: school.name }),
+      text: t('admin.deleteSchoolConfirm'),
+      confirm: t('admin.deleteSchool'),
+      danger: true,
+    })
+    if (sure) void run(() => deleteSchoolAction(school.id))
   }
 
   return (
@@ -65,28 +74,24 @@ export function SchoolEditor({ school }: { school: School | null }) {
           className="sm:col-span-2"
         />
       </div>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3">
-        <input
-          type="checkbox"
-          checked={values.active}
-          onChange={(event) => setValues({ ...values, active: event.target.checked })}
-          className="size-5 accent-[#59c2ff]"
-        />
-        {t('admin.active')}
-      </label>
-      <div aria-live="polite" className="empty:hidden">
-        {message && <Notice tone={message.tone}>{message.text}</Notice>}
-      </div>
-      <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={busy} className={buttonClass()}>
+      <Switch
+        label={t('admin.active')}
+        checked={values.active}
+        onChange={(active) => setValues({ ...values, active })}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={busy} className={adminButton()}>
           {busy ? t('common.saving') : school ? t('common.save') : t('admin.addSchool')}
         </button>
         {school && (
-          <button type="button" disabled={busy} onClick={remove} className={buttonClass('danger')}>
+          <button type="button" disabled={busy} onClick={() => void remove()} className={adminButton('outline')}>
+            <Trash2 className="size-4 text-destructive" aria-hidden="true" />
             {t('admin.deleteSchool')}
           </button>
         )}
+        <Outcome message={message} />
       </div>
+      {dialog}
     </form>
   )
 }

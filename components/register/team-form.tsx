@@ -19,6 +19,27 @@ type Message = { tone: 'good' | 'bad'; text: string } | null
 
 const emptyPlayer = (): Player => ({ fullName: '', email: '', studentId: '' })
 
+/** The buttons and the dropdown of the form. The admin panel brings its own. */
+export interface TeamFormControls {
+  button: (variant?: 'primary' | 'outline', size?: 'normal' | 'large') => string
+  Select: (props: {
+    label: string
+    options: { value: string; label: string }[]
+    value: string
+    onValueChange: (value: string) => void
+    error?: string
+  }) => React.ReactNode
+  compact: boolean
+}
+
+const siteControls: TeamFormControls = {
+  button: buttonClass,
+  Select: ({ onValueChange, ...props }) => (
+    <SelectField {...props} onChange={(event) => onValueChange(event.target.value)} />
+  ),
+  compact: false,
+}
+
 interface Props {
   /** create: a leader's first submission. edit: a leader changes their team. admin: an admin changes any team. */
   mode: 'create' | 'edit' | 'admin'
@@ -28,9 +49,18 @@ interface Props {
   initial: TeamDraft
   save: (data: TeamDraft, reason: string) => Promise<Result>
   saveDraft?: (data: TeamDraft) => Promise<Result>
+  controls?: TeamFormControls
 }
 
-export function TeamForm({ mode, schools, mixedSchools, initial, save, saveDraft }: Props) {
+export function TeamForm({
+  mode,
+  schools,
+  mixedSchools,
+  initial,
+  save,
+  saveDraft,
+  controls: { button, Select, compact } = siteControls,
+}: Props) {
   const t = useTranslations()
   const locale = useLocale()
   const router = useRouter()
@@ -148,7 +178,7 @@ export function TeamForm({ mode, schools, mixedSchools, initial, save, saveDraft
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <FormSection step={1} title={t('team.teamStep')}>
+      <FormSection step={1} title={t('team.teamStep')} compact={compact}>
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField
             label={t('fields.teamName')}
@@ -157,14 +187,14 @@ export function TeamForm({ mode, schools, mixedSchools, initial, save, saveDraft
             onChange={(event) => updateDetails({ name: event.target.value })}
             error={errorText('name')}
           />
-          <SelectField
+          <Select
             label={t('fields.school')}
             options={[
               { value: '', label: t('fields.chooseSchool') },
               ...schools.map((school) => ({ value: school.id, label: school.name })),
             ]}
             value={details.schoolId}
-            onChange={(event) => updateDetails({ schoolId: event.target.value })}
+            onValueChange={(schoolId) => updateDetails({ schoolId })}
             error={errorText('schoolId')}
           />
           <TextField
@@ -182,6 +212,7 @@ export function TeamForm({ mode, schools, mixedSchools, initial, save, saveDraft
 
       <FormSection
         step={2}
+        compact={compact}
         title={t('team.squadStep')}
         description={`${t('team.squadText')} ${t(mixedSchools ? 'team.squadMixed' : 'team.squadOneSchool')}`}
       >
@@ -205,7 +236,7 @@ export function TeamForm({ mode, schools, mixedSchools, initial, save, saveDraft
             return (
               <li key={player.key} className="rounded-2xl border border-border bg-background/50 p-4 sm:p-5">
                 <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
-                  <h3 className="font-display text-xl font-bold uppercase tracking-wide">
+                  <h3 className={compact ? 'font-semibold' : 'font-display text-xl font-bold uppercase tracking-wide'}>
                     {t('team.player', { number: index + 1 })}
                     {isLeader && <span className="ms-2 text-sm text-accent">{t('team.leader')}</span>}
                   </h3>
@@ -258,14 +289,14 @@ export function TeamForm({ mode, schools, mixedSchools, initial, save, saveDraft
           type="button"
           onClick={addPlayer}
           disabled={count >= max}
-          className={cn(buttonClass('outline'), 'mt-5')}
+          className={cn(button('outline'), 'mt-5')}
         >
           <Plus className="size-5" aria-hidden="true" />
           {t('team.addPlayer')}
         </button>
       </FormSection>
 
-      <FormSection step={3} title={t('team.rankStep')} description={t('team.rankText')}>
+      <FormSection step={3} title={t('team.rankStep')} description={t('team.rankText')} compact={compact}>
         <ClubRanking value={order} onChange={chooseOrder} />
         <div className="mt-4" aria-live="polite">
           {ordered ? (
@@ -278,7 +309,7 @@ export function TeamForm({ mode, schools, mixedSchools, initial, save, saveDraft
               type="button"
               onClick={() => chooseOrder(order)}
               data-invalid={errors.ranking ? true : undefined}
-              className={buttonClass('outline')}
+              className={button('outline')}
             >
               {t('team.rankConfirm')}
             </button>
@@ -333,7 +364,7 @@ export function TeamForm({ mode, schools, mixedSchools, initial, save, saveDraft
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <button type="submit" disabled={busy !== null} className={buttonClass('primary', 'large')}>
+        <button type="submit" disabled={busy !== null} className={button('primary', 'large')}>
           {mode === 'create'
             ? busy === 'save'
               ? t('team.submitting')
@@ -347,7 +378,7 @@ export function TeamForm({ mode, schools, mixedSchools, initial, save, saveDraft
             type="button"
             onClick={keepDraft}
             disabled={busy !== null}
-            className={buttonClass('outline', 'large')}
+            className={button('outline', 'large')}
           >
             {busy === 'draft' ? t('common.saving') : t('team.saveDraft')}
           </button>

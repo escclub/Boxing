@@ -18,6 +18,13 @@ export function formatDateTime(value: string | Date, locale: string) {
   }).format(new Date(value))
 }
 
+export function formatTime(value: string | Date, locale: string) {
+  return new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? 'en-GB', {
+    timeStyle: 'short',
+    timeZone: TIME_ZONE,
+  }).format(new Date(value))
+}
+
 export function formatDate(value: string | Date, locale: string) {
   return new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? 'en-GB', {
     dateStyle: 'long',
