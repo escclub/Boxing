@@ -122,6 +122,43 @@ test('a leader changes the team before the deadline', async () => {
   await expect(page.getByLabel('Full name').nth(1)).toHaveValue('Renamed Member')
 })
 
+test('an admin decides whether a team may mix schools', async () => {
+  await adminPage.goto('/admin/schools')
+  const editor = adminPage.locator('form').filter({ has: adminPage.getByRole('button', { name: 'Add a school' }) })
+  await editor.getByLabel('School name').fill('ESI')
+  await editor.getByLabel('Email domains').fill('esi.dz')
+  await editor.getByRole('button', { name: 'Add a school' }).click()
+  await expect(adminPage.getByText('esi.dz').first()).toBeVisible()
+
+  const setMixing = async (on: boolean) => {
+    await adminPage.goto('/admin/settings')
+    const toggle = adminPage.getByRole('switch', { name: 'Allow teams with players from different schools' })
+    await expect(toggle).toBeChecked({ checked: !on })
+    await adminPage.getByText('Allow teams with players from different schools').click()
+    await adminPage.getByRole('button', { name: 'Save' }).click()
+    await expect(adminPage.getByText('Saved').first()).toBeVisible()
+    await adminPage.reload()
+    await expect(toggle).toBeChecked({ checked: on })
+  }
+  const page = leaderPage
+  const change = async () => {
+    await page.getByLabel('School email').nth(4).fill('member4@esi.dz')
+    await page.getByRole('button', { name: 'Save changes' }).click()
+  }
+
+  await setMixing(false)
+  await page.reload()
+  await expect(page.getByText("All players must be from the team's school.")).toBeVisible()
+  await change()
+  await expect(page.getByText("This email is not from the team's school.")).toBeVisible()
+
+  await setMixing(true)
+  await page.reload()
+  await expect(page.getByText('Players may come from different schools.')).toBeVisible()
+  await change()
+  await expect(page.getByText('Your changes are saved')).toBeVisible()
+})
+
 test('an admin finds, corrects and exports the team', async () => {
   const page = adminPage
   await page.goto('/admin?q=sid-903')

@@ -3,7 +3,7 @@ import { emailSchema, issuesToErrors, signUpSchema } from '@/lib/account-schema'
 import { changedFields } from '@/lib/audit'
 import { registrationState } from '@/lib/registration-window'
 import { clubIds } from '@/lib/site-config'
-import { teamSchema, type TeamDraft } from '@/lib/teams/schema'
+import { checkTeam, type TeamDraft, type TeamRules } from '@/lib/teams/schema'
 import { algiersInputToIso, formatDateTime, isoToAlgiersInput } from '@/lib/time'
 
 const schools = [
@@ -24,10 +24,10 @@ const valid = (size = 6): TeamDraft => ({
   declaration: true,
 })
 
-function errorsOf(change: (team: TeamDraft) => void, size?: number) {
+function errorsOf(change: (team: TeamDraft) => void, size?: number, rules?: Partial<TeamRules>) {
   const team = valid(size)
   change(team)
-  const result = teamSchema(schools).safeParse(team)
+  const result = checkTeam(team, { schools, mixedSchools: true, ...rules })
   return result.success ? {} : issuesToErrors(result.error.issues)
 }
 
@@ -55,6 +55,52 @@ describe('team rules', () => {
     for (const email of ['a@gmail.com', 'a@ensia.edu.dz.evil.com', 'a@evil-ensia.edu.dz']) {
       expect(errorsOf((team) => (team.players[1].email = email))).toEqual({ 'players.1.email': 'emailDomain' })
     }
+  })
+
+  it('keeps a team to its own school when mixing is off', () => {
+    const oneSchool = { mixedSchools: false }
+    const mixed = (team: TeamDraft) => (team.players[1].email = 'someone@other.dz')
+    expect(errorsOf(() => {}, 6, oneSchool)).toEqual({})
+    expect(errorsOf(mixed, 6, oneSchool)).toEqual({ 'players.1.email': 'emailOtherSchool' })
+    // A school's second domain still counts as the same school.
+    const second = (team: TeamDraft) => {
+      team.schoolId = 'two'
+      team.players.forEach((player, index) => (player.email = `p${index}@${index % 2 ? 'other.dz' : 'mail.other.dz'}`))
+    }
+    expect(errorsOf(second, 6, oneSchool)).toEqual({})
+    // Mistakes elsewhere are still reported at the same time.
+    const several = (team: TeamDraft) => {
+      mixed(team)
+      team.players[2].email = 'x@gmail.com'
+      team.players[4].studentId = team.players[3].studentId
+    }
+    expect(errorsOf(several, 6, oneSchool)).toEqual({
+      'players.1.email': 'emailOtherSchool',
+      'players.2.email': 'emailDomain',
+      'players.4.studentId': 'studentIdTwice',
+    })
+    expect(errorsOf((team) => (team.schoolId = ''), 6, oneSchool)).toEqual({ schoolId: 'school' })
+  })
+
+  it('lets a saved team keep players from other schools, but not add more or change school', () => {
+    const saved = valid()
+    saved.players[1].email = 'kept@other.dz'
+    const rules = { mixedSchools: false, saved }
+    const keep = (team: TeamDraft) => (team.players[1].email = 'KEPT@other.dz')
+    expect(errorsOf(keep, 6, rules)).toEqual({})
+    const addOne = (team: TeamDraft) => {
+      keep(team)
+      team.players[2].email = 'new@other.dz'
+    }
+    expect(errorsOf(addOne, 6, rules)).toEqual({ 'players.2.email': 'emailOtherSchool' })
+    const changeSchool = (team: TeamDraft) => {
+      keep(team)
+      team.schoolId = 'two'
+    }
+    // Only the player who really is from the new school is accepted.
+    expect(Object.keys(errorsOf(changeSchool, 6, rules))).toEqual(
+      [0, 2, 3, 4, 5].map((index) => `players.${index}.email`),
+    )
   })
 
   it('sees through case and Arabic digits when a player is listed twice', () => {

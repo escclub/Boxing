@@ -87,6 +87,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
               <TeamForm
                 mode="edit"
                 schools={await activeSchoolOptions(team.schoolId)}
+                mixedSchools={settings.mixedSchools}
                 initial={toDraft(team)}
                 save={updateOwnTeamAction}
               />

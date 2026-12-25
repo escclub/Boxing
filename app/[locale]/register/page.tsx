@@ -96,6 +96,7 @@ export default async function RegisterPage() {
         <TeamForm
           mode="create"
           schools={schools}
+          mixedSchools={settings.mixedSchools}
           initial={{ ...initial, players: [{ ...leader, fullName: user.name, email: user.email }, ...others] }}
           save={submitTeamAction}
           saveDraft={saveDraftAction}

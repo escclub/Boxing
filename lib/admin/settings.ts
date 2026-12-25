@@ -21,6 +21,7 @@ const formSchema = z.object({
     .pipe(z.string().min(2, 'leagueName').max(60, 'tooLong')),
   registrationOpensAt: dateInput,
   registrationClosesAt: dateInput,
+  mixedSchools: z.boolean(),
 })
 
 export async function saveSettings(admin: Actor, raw: unknown): Promise<Result> {

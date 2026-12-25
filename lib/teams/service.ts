@@ -9,7 +9,7 @@ import { readSettings } from '@/lib/settings'
 import type { ClubId } from '@/lib/site-config'
 import { db, type Executor, type Transaction } from '@/src/db'
 import { clubs, players, schools, teamClubPreferences, teamDrafts, teams } from '@/src/db/schema'
-import { teamDraftSchema, teamSchema, type TeamDraft, type TeamInput } from './schema'
+import { checkTeam, teamDraftSchema, type TeamDraft, type TeamInput } from './schema'
 
 export interface Leader extends Actor {
   email: string
@@ -101,8 +101,8 @@ export async function readDraft(userId: string): Promise<TeamDraft | null> {
   return parsed.success ? parsed.data : null
 }
 
-async function registrationIsOpen(executor: Executor = db) {
-  return registrationState(await readSettings(executor)) === 'open'
+async function registrationIsOpen() {
+  return registrationState(await readSettings()) === 'open'
 }
 
 /** The leader is always the signed-in account, whatever the browser sends. */
@@ -112,11 +112,15 @@ function withLeader(raw: unknown, leader: Leader): unknown {
   return { ...raw, players: [{ ...first, fullName: leader.name, email: leader.email }, ...rest] }
 }
 
-async function parseTeam(raw: unknown, keepSchoolId?: string): Promise<{ team: TeamInput } | Failure> {
+async function parseTeam(
+  raw: unknown,
+  mixedSchools: boolean,
+  saved?: TeamDetails,
+): Promise<{ team: TeamInput } | Failure> {
   // A team keeps its own school even if that school was switched off later.
   const all = await readSchools()
-  const allowed = all.filter((school) => school.active || school.id === keepSchoolId)
-  const parsed = teamSchema(allowed).safeParse(raw)
+  const schools = all.filter((school) => school.active || school.id === saved?.schoolId)
+  const parsed = checkTeam(raw, { schools, mixedSchools, saved })
   return parsed.success ? { team: parsed.data } : refuse('check_fields', issuesToErrors(parsed.error.issues))
 }
 
@@ -206,9 +210,10 @@ export async function saveDraft(leader: Leader, raw: unknown): Promise<Result> {
 }
 
 export async function submitTeam(leader: Leader, raw: unknown): Promise<Result<{ teamId: string }>> {
-  if (!(await registrationIsOpen())) return refuse('registration_closed')
+  const settings = await readSettings()
+  if (registrationState(settings) !== 'open') return refuse('registration_closed')
   if (await readTeam({ ownerUserId: leader.id })) return refuse('already_has_team')
-  const parsed = await parseTeam(withLeader(raw, leader))
+  const parsed = await parseTeam(withLeader(raw, leader), settings.mixedSchools)
   if ('ok' in parsed) return parsed
   const { team } = parsed
 
@@ -277,15 +282,17 @@ async function overwriteTeam(actor: Actor, current: TeamDetails, team: TeamInput
 export async function updateOwnTeam(leader: Leader, raw: unknown): Promise<Result> {
   const current = await readTeam({ ownerUserId: leader.id })
   if (!current) return refuse('not_found')
-  if (!(await registrationIsOpen())) return refuse('registration_closed')
+  const settings = await readSettings()
+  if (registrationState(settings) !== 'open') return refuse('registration_closed')
   if (current.status === 'rejected') return refuse('team_locked')
   // An admin may have corrected the leader's own entry, so keep that instead of the account's.
   const [me] = current.players
-  const parsed = await parseTeam(withLeader(raw, { ...leader, name: me.fullName, email: me.email }), current.schoolId)
+  const input = withLeader(raw, { ...leader, name: me.fullName, email: me.email })
+  const parsed = await parseTeam(input, settings.mixedSchools, current)
   return 'ok' in parsed ? parsed : overwriteTeam(leader, current, parsed.team)
 }
 
-/** An admin may change any team at any time. */
+/** An admin may change any team at any time, and may always mix schools. */
 export async function updateTeamAsAdmin(
   admin: Actor,
   teamId: string,
@@ -295,7 +302,7 @@ export async function updateTeamAsAdmin(
   const current = await readTeam({ id: teamId })
   if (!current) return refuse('not_found')
   const input = typeof raw === 'object' && raw !== null ? { ...raw, declaration: true } : raw
-  const parsed = await parseTeam(input, current.schoolId)
+  const parsed = await parseTeam(input, true, current)
   return 'ok' in parsed ? parsed : overwriteTeam(admin, current, parsed.team, reason)
 }
 

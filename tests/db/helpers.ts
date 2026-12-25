@@ -37,13 +37,19 @@ export async function reset() {
   return { school, admin }
 }
 
-export async function setWindow(admin: { id: string; name: string }, opens: number | null, closes: number | null) {
+export async function setWindow(
+  admin: { id: string; name: string },
+  opens: number | null,
+  closes: number | null,
+  mixedSchools = true,
+) {
   const input = (offset: number | null) =>
     offset === null ? '' : isoToAlgiersInput(new Date(Date.now() + offset).toISOString())
   const result = await saveSettings(admin, {
     leagueName: 'Test League',
     registrationOpensAt: input(opens),
     registrationClosesAt: input(closes),
+    mixedSchools,
   })
   if (!result.ok) throw new Error(JSON.stringify(result))
 }

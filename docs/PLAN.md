@@ -28,7 +28,7 @@ Steps 0 and 1 are built and tested on a local database. They are not live yet. S
 
 **Details the plan below left open**
 
-- A squad may mix players from several accepted schools, because the spec does not forbid it. Admins see a note on such teams.
+- An admin switch in the settings decides whether a squad may mix players from several accepted schools. It starts on, because the spec does not forbid mixing. When it is off, every player needs an email from the team's school; teams that are already registered keep their players, and an admin can still mix schools. Admins see a note on mixed teams.
 - A leader's name and email come from their account and cannot be edited in the form. An admin can correct them.
 - The club ranking counts only after the leader moves a club or confirms the order shown, so nobody submits the default order by accident.
 - The declaration keeps its exact English wording in every language, with a translation underneath.

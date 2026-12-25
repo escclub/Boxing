@@ -11,7 +11,7 @@ import { useRouter } from '@/i18n/navigation'
 import { issuesToErrors, type FieldErrors } from '@/lib/account-schema'
 import type { Result } from '@/lib/result'
 import { clubIds, event as league, type ClubId } from '@/lib/site-config'
-import { DECLARATION_TEXT, teamSchema, type SchoolOption, type TeamDraft } from '@/lib/teams/schema'
+import { checkTeam, DECLARATION_TEXT, type SchoolOption, type TeamDraft } from '@/lib/teams/schema'
 import { cn } from '@/lib/utils'
 
 type Player = TeamDraft['players'][number]
@@ -23,12 +23,14 @@ interface Props {
   /** create: a leader's first submission. edit: a leader changes their team. admin: an admin changes any team. */
   mode: 'create' | 'edit' | 'admin'
   schools: SchoolOption[]
+  /** Whether players may come from other schools than the team's own. Always true for an admin. */
+  mixedSchools: boolean
   initial: TeamDraft
   save: (data: TeamDraft, reason: string) => Promise<Result>
   saveDraft?: (data: TeamDraft) => Promise<Result>
 }
 
-export function TeamForm({ mode, schools, initial, save, saveDraft }: Props) {
+export function TeamForm({ mode, schools, mixedSchools, initial, save, saveDraft }: Props) {
   const t = useTranslations()
   const locale = useLocale()
   const router = useRouter()
@@ -127,7 +129,7 @@ export function TeamForm({ mode, schools, initial, save, saveDraft }: Props) {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     const data = collect()
-    const checked = teamSchema(schools).safeParse(data)
+    const checked = checkTeam(data, { schools, mixedSchools, saved: mode === 'create' ? undefined : initial })
     if (!checked.success) return showFailure('check_fields', issuesToErrors(checked.error.issues))
     if (!(await run('save', () => save(data, reason)))) return
     if (mode === 'create') {
@@ -178,7 +180,11 @@ export function TeamForm({ mode, schools, initial, save, saveDraft }: Props) {
         </div>
       </FormSection>
 
-      <FormSection step={2} title={t('team.squadStep')} description={t('team.squadText')}>
+      <FormSection
+        step={2}
+        title={t('team.squadStep')}
+        description={`${t('team.squadText')} ${t(mixedSchools ? 'team.squadMixed' : 'team.squadOneSchool')}`}
+      >
         <p
           role="status"
           className={cn(

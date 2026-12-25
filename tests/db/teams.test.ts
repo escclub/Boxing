@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { saveSchool } from '@/lib/admin/schools'
 import {
   deleteTeam,
   readDraft,
@@ -179,6 +180,43 @@ describe('editing', () => {
     const { id } = await submitted('A')
     const stranger = await addUser()
     expect(await updateOwnTeam(stranger, { ...team('A', school.id), id })).toMatchObject({ code: 'not_found' })
+  })
+})
+
+describe('players from different schools', () => {
+  const mixed = (tag: string) => {
+    const data = team(tag, school.id)
+    data.players[1].email = `${tag}@esi.dz`.toLowerCase()
+    return data
+  }
+
+  beforeEach(async () => {
+    const esi = { name: 'ESI', domains: 'esi.dz', teamSlots: '1', active: true }
+    expect(await saveSchool(admin, null, esi)).toEqual({ ok: true })
+  })
+
+  it('are allowed or refused by the switch in the settings', async () => {
+    expect(await submitTeam(await addUser(), mixed('A'))).toMatchObject({ ok: true })
+    await setWindow(admin, -DAY, DAY, false)
+    expect(await submitTeam(await addUser(), mixed('B'))).toEqual({
+      ok: false,
+      code: 'check_fields',
+      errors: { 'players.1.email': 'emailOtherSchool' },
+    })
+    expect(await submitTeam(await addUser(), team('B', school.id))).toMatchObject({ ok: true })
+  })
+
+  it('stay on a registered team after the switch is turned off, and an admin may still add one', async () => {
+    const leader = await addUser()
+    const result = await submitTeam(leader, mixed('A'))
+    if (!result.ok) throw new Error(result.code)
+    await setWindow(admin, -DAY, DAY, false)
+    const next = mixed('A')
+    next.players[1].fullName = 'New Spelling'
+    expect(await updateOwnTeam(leader, next)).toEqual({ ok: true })
+    next.players[2].email = 'another@esi.dz'
+    expect(await updateOwnTeam(leader, next)).toMatchObject({ errors: { 'players.2.email': 'emailOtherSchool' } })
+    expect(await updateTeamAsAdmin(admin, result.teamId, next)).toEqual({ ok: true })
   })
 })
 

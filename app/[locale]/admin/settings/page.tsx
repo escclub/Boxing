@@ -30,6 +30,7 @@ export default async function SettingsPage() {
           leagueName: settings.leagueName,
           registrationOpensAt: isoToAlgiersInput(settings.registrationOpensAt),
           registrationClosesAt: isoToAlgiersInput(settings.registrationClosesAt),
+          mixedSchools: settings.mixedSchools,
         }}
       />
     </div>

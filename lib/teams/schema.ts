@@ -51,10 +51,27 @@ export interface SchoolOption {
   domains: string[]
 }
 
-/** The full rules for a submitted team. Messages are codes, translated by the form. */
-export function teamSchema(schools: SchoolOption[]) {
+export interface TeamRules {
+  /** Schools this team may choose, and whose emails its players may use. */
+  schools: SchoolOption[]
+  /** When false, every player needs an email from the team's own school. */
+  mixedSchools: boolean
+  /** The team as it is saved now. It keeps its players if the rule above became stricter later. */
+  saved?: Pick<TeamDraft, 'schoolId' | 'players'>
+}
+
+/** Checks a team against the full rules for submitting. Messages are codes, translated by the form. */
+export function checkTeam(raw: unknown, rules: TeamRules) {
+  const chosen = z.looseObject({ schoolId: z.string() }).safeParse(raw)
+  return teamSchema(rules, chosen.success ? chosen.data.schoolId : '').safeParse(raw)
+}
+
+function teamSchema({ schools, mixedSchools, saved }: TeamRules, schoolId: string) {
   const domains = new Set(schools.flatMap((school) => school.domains))
   const schoolIds = new Set(schools.map((school) => school.id))
+  // Without a valid choice of school there is nothing to compare with; the school field reports that itself.
+  const ownDomains = mixedSchools ? undefined : schools.find((school) => school.id === schoolId)?.domains
+  const keeps = new Set(saved?.schoolId === schoolId ? saved.players.map((player) => player.email.toLowerCase()) : [])
 
   return z.object({
     name: z
@@ -70,7 +87,13 @@ export function teamSchema(schools: SchoolOption[]) {
       .array(
         z.object({
           fullName: fullNameSchema,
-          email: emailSchema.refine((email) => domains.has(domainOf(email)), 'emailDomain'),
+          email: emailSchema.superRefine((email, ctx) => {
+            const domain = domainOf(email)
+            if (!domains.has(domain)) ctx.addIssue({ code: 'custom', message: 'emailDomain' })
+            else if (ownDomains && !ownDomains.includes(domain) && !keeps.has(email)) {
+              ctx.addIssue({ code: 'custom', message: 'emailOtherSchool' })
+            }
+          }),
           studentId: studentIdSchema,
         }),
       )

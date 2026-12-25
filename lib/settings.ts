@@ -12,6 +12,8 @@ export const settingsSchema = z.object({
   leagueName: z.string().trim().min(2).max(60),
   registrationOpensAt: isoDate,
   registrationClosesAt: isoDate,
+  /** Whether one team may have players from several schools. */
+  mixedSchools: z.boolean(),
 })
 
 export type Settings = z.infer<typeof settingsSchema>
@@ -20,6 +22,7 @@ const DEFAULTS: Settings = {
   leagueName: event.title,
   registrationOpensAt: null,
   registrationClosesAt: null,
+  mixedSchools: true,
 }
 
 export const SETTINGS_TAG = 'settings'

@@ -109,6 +109,7 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
           <TeamForm
             mode="admin"
             schools={options}
+            mixedSchools
             initial={toDraft(team)}
             save={updateTeamAction.bind(null, team.id)}
           />

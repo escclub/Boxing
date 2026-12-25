@@ -140,12 +140,18 @@ describe('schools', () => {
 
 describe('settings', () => {
   it('stores Algiers time, allows empty dates and logs only changes', async () => {
-    const form = { leagueName: 'My League', registrationOpensAt: '2026-12-01T09:00', registrationClosesAt: '' }
+    const form = {
+      leagueName: 'My League',
+      registrationOpensAt: '2026-12-01T09:00',
+      registrationClosesAt: '',
+      mixedSchools: false,
+    }
     expect(await saveSettings(admin, form)).toEqual({ ok: true })
     expect(await readSettings()).toEqual({
       leagueName: 'My League',
       registrationOpensAt: '2026-12-01T08:00:00.000Z',
       registrationClosesAt: null,
+      mixedSchools: false,
     })
     const entries = await db.$count(auditLog)
     expect(await saveSettings(admin, form)).toEqual({ ok: true })
@@ -153,15 +159,16 @@ describe('settings', () => {
   })
 
   it('refuses a window that ends before it starts', async () => {
+    const mixedSchools = true
     for (const [registrationOpensAt, registrationClosesAt] of [
       ['2026-12-02T09:00', '2026-12-01T09:00'],
       ['', '2026-12-01T09:00'],
     ]) {
-      expect(await saveSettings(admin, { leagueName: 'X League', registrationOpensAt, registrationClosesAt })).toMatchObject({
-        code: 'window_order',
-      })
+      const form = { leagueName: 'X League', registrationOpensAt, registrationClosesAt, mixedSchools }
+      expect(await saveSettings(admin, form)).toMatchObject({ code: 'window_order' })
     }
-    expect(await saveSettings(admin, { leagueName: 'X', registrationOpensAt: 'soon', registrationClosesAt: '' })).toMatchObject({
+    const wrong = { leagueName: 'X', registrationOpensAt: 'soon', registrationClosesAt: '', mixedSchools }
+    expect(await saveSettings(admin, wrong)).toMatchObject({
       errors: { leagueName: 'leagueName', registrationOpensAt: 'date' },
     })
   })

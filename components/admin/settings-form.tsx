@@ -10,7 +10,7 @@ import { saveSettingsAction } from '@/lib/admin/actions'
 export function SettingsForm({
   initial,
 }: {
-  initial: { leagueName: string; registrationOpensAt: string; registrationClosesAt: string }
+  initial: { leagueName: string; registrationOpensAt: string; registrationClosesAt: string; mixedSchools: boolean }
 }) {
   const { t, busy, errors, message, run } = useAction()
   const errorText = useFieldErrors(errors)
@@ -53,6 +53,26 @@ export function SettingsForm({
           error={errorText('registrationClosesAt')}
         />
       </div>
+      <label className="relative flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={values.mixedSchools}
+          onChange={(event) => setValues({ ...values, mixedSchools: event.target.checked })}
+          aria-describedby="mixed-schools-hint"
+          className="peer sr-only"
+        />
+        <span
+          aria-hidden="true"
+          className="relative mt-0.5 h-7 w-12 shrink-0 rounded-full border border-foreground/40 bg-background transition-colors after:absolute after:start-1 after:top-1 after:size-[1.125rem] after:rounded-full after:bg-muted-foreground after:transition-all peer-checked:border-accent peer-checked:bg-accent peer-checked:after:start-6 peer-checked:after:bg-accent-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-accent"
+        />
+        <span>
+          <span className="font-semibold">{t('admin.mixedSchools')}</span>
+          <span id="mixed-schools-hint" className="mt-1 block text-sm text-muted-foreground">
+            {t('admin.mixedSchoolsHint')}
+          </span>
+        </span>
+      </label>
       <div aria-live="polite" className="empty:hidden">
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
       </div>
