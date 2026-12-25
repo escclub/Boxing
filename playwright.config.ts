@@ -10,9 +10,9 @@ export default defineConfig({
   timeout: 60_000,
   use: {
     baseURL: E2E_URL,
-    // The browser that is already on Windows, so nothing has to be downloaded.
+    // The browser that is already on Windows, so nothing has to be downloaded. Set E2E_BROWSER=chrome to use Chrome.
     ...devices['Desktop Edge'],
-    channel: process.env.CI ? undefined : 'msedge',
+    channel: process.env.CI ? undefined : (process.env.E2E_BROWSER ?? 'msedge'),
     trace: 'retain-on-failure',
     actionTimeout: 10_000,
     // Keeps the 3D ball still, which makes runs steadier.
