@@ -2,8 +2,10 @@
 
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BallSlot } from '@/components/ball/ball-slot'
+import { directionOf } from '@/i18n/routing'
 import { clubs, crestClass } from '@/lib/site-config'
 import { cn } from '@/lib/utils'
 
@@ -11,6 +13,9 @@ const AUTOPLAY_MS = 5600
 const EASE = [0.22, 1, 0.36, 1] as const
 
 export function BigSix() {
+  const t = useTranslations()
+  // Arabic reads right to left, so "next" is on the left.
+  const forward = directionOf(useLocale()) === 'rtl' ? -1 : 1
   const reduceMotion = useReducedMotion()
   const stageRef = useRef<HTMLDivElement>(null)
   // A small share is enough: on short phone screens the stage is never half visible.
@@ -45,7 +50,7 @@ export function BigSix() {
   }, [running, index, go])
 
   const onTabKeyDown = (e: React.KeyboardEvent) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    const step = e.key === 'ArrowRight' ? forward : e.key === 'ArrowLeft' ? -forward : 0
     if (!step) return
     e.preventDefault()
     const next = (index + step + clubs.length) % clubs.length
@@ -67,7 +72,7 @@ export function BigSix() {
             id="clubs-title"
             className="scroll-shadow font-display text-[clamp(2.6rem,6vw,5rem)] font-extrabold uppercase leading-[0.92] text-balance"
           >
-            Six clubs. <span className="text-accent">Six identities.</span>
+            {t('home.clubsTitle')} <span className="text-accent">{t('home.clubsTitleAccent')}</span>
           </h2>
 
           <div
@@ -83,27 +88,27 @@ export function BigSix() {
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.2}
               onDragEnd={(_, info) => {
-                if (info.offset.x < -60) go(1)
-                else if (info.offset.x > 60) go(-1)
+                if (info.offset.x * forward < -60) go(1)
+                else if (info.offset.x * forward > 60) go(-1)
               }}
               className="relative overflow-hidden rounded-3xl border border-border bg-card/85 p-6 backdrop-blur-sm sm:p-8 lg:p-10"
             >
               <motion.div
                 aria-hidden="true"
-                className="absolute -right-16 -top-16 size-72 rounded-full opacity-35 blur-3xl"
+                className="absolute -end-16 -top-16 size-72 rounded-full opacity-35 blur-3xl"
                 animate={{ backgroundColor: club.color }}
                 transition={{ duration: 0.8 }}
               />
               <p
                 aria-hidden="true"
-                className="text-outline pointer-events-none absolute -bottom-6 right-4 font-display text-[9rem] font-extrabold leading-none sm:text-[12rem]"
+                className="text-outline pointer-events-none absolute -bottom-6 end-4 font-display text-[9rem] font-extrabold leading-none sm:text-[12rem]"
               >
                 {String(index + 1).padStart(2, '0')}
               </p>
 
               <div className="relative flex items-center justify-between text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:tracking-[0.2em]">
                 <span className="whitespace-nowrap">
-                  Club {index + 1} / {clubs.length}
+                  {t('home.clubCount', { current: index + 1, total: clubs.length })}
                 </span>
                 <button
                   type="button"
@@ -116,20 +121,20 @@ export function BigSix() {
                   ) : (
                     <Play className="size-4" aria-hidden="true" />
                   )}
-                  {playing ? 'Pause' : 'Play'}
-                  <span className="sr-only"> automatic club reveal</span>
+                  {playing ? t('home.pause') : t('home.play')}
+                  <span className="sr-only"> {t('home.autoReveal')}</span>
                 </button>
               </div>
 
               <div className="relative mt-4 min-h-64 sm:min-h-72" aria-live="polite">
-                <AnimatePresence mode="wait" custom={direction} initial={false}>
+                <AnimatePresence mode="wait" custom={direction * forward} initial={false}>
                   <motion.div
                     key={club.id}
-                    custom={direction}
+                    custom={direction * forward}
                     className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-10"
                   >
                     <motion.div
-                      custom={direction}
+                      custom={direction * forward}
                       variants={{
                         enter: (d: number) => ({ opacity: 0, x: d * 90, scale: 0.8, rotate: d * 8 }),
                         center: { opacity: 1, x: 0, scale: 1, rotate: 0 },
@@ -144,7 +149,7 @@ export function BigSix() {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={club.logo}
-                        alt={`${club.name} crest`}
+                        alt={t('home.crest', { club: t(`clubs.${club.id}.name`) })}
                         width={club.logoSize[0]}
                         height={club.logoSize[1]}
                         draggable={false}
@@ -164,7 +169,7 @@ export function BigSix() {
                           transition={{ duration: 0.5, ease: EASE, delay: 0.05 }}
                           className="font-display text-5xl font-extrabold uppercase leading-[0.9] sm:text-6xl lg:text-7xl"
                         >
-                          {club.name}
+                          {t(`clubs.${club.id}.name`)}
                         </motion.h3>
                       </div>
                       <motion.p
@@ -179,7 +184,7 @@ export function BigSix() {
                           className="h-1 w-10 rounded-full"
                           style={{ backgroundColor: club.color }}
                         />
-                        {club.nickname} &middot; {club.city}
+                        {t(`clubs.${club.id}.nickname`)} &middot; {t(`clubs.${club.id}.city`)}
                       </motion.p>
                     </div>
                   </motion.div>
@@ -192,7 +197,7 @@ export function BigSix() {
               >
                 <motion.div
                   key={club.id}
-                  className="h-full origin-left"
+                  className="h-full origin-left rtl:origin-right"
                   style={{ backgroundColor: club.color }}
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: running ? 1 : 0 }}
@@ -205,15 +210,15 @@ export function BigSix() {
               <button
                 type="button"
                 onClick={() => go(-1)}
-                aria-label="Previous club"
+                aria-label={t('home.previousClub')}
                 className="hidden size-12 shrink-0 items-center justify-center rounded-full border border-border hover:border-accent hover:text-accent sm:inline-flex"
               >
-                <ChevronLeft className="size-5" />
+                <ChevronLeft className="size-5 rtl:rotate-180" />
               </button>
 
               <div
                 role="tablist"
-                aria-label="Choose a club"
+                aria-label={t('home.chooseClub')}
                 onKeyDown={onTabKeyDown}
                 className="grid flex-1 grid-cols-6 gap-1 sm:gap-2"
               >
@@ -230,7 +235,7 @@ export function BigSix() {
                       id={`club-tab-${c.id}`}
                       aria-selected={selected}
                       aria-controls="club-panel"
-                      aria-label={c.name}
+                      aria-label={t(`clubs.${c.id}.name`)}
                       tabIndex={selected ? 0 : -1}
                       onClick={() => select(i)}
                       className={cn(
@@ -264,10 +269,10 @@ export function BigSix() {
               <button
                 type="button"
                 onClick={() => go(1)}
-                aria-label="Next club"
+                aria-label={t('home.nextClub')}
                 className="hidden size-12 shrink-0 items-center justify-center rounded-full border border-border hover:border-accent hover:text-accent sm:inline-flex"
               >
-                <ChevronRight className="size-5" />
+                <ChevronRight className="size-5 rtl:rotate-180" />
               </button>
             </div>
 

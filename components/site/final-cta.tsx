@@ -1,8 +1,10 @@
+import { useTranslations } from 'next-intl'
 import { BallSlot } from '@/components/ball/ball-slot'
 import { CtaLink } from '@/components/site/cta-link'
 import { Reveal } from '@/components/site/reveal'
 
 export function FinalCta() {
+  const t = useTranslations()
   return (
     <section
       id="register"
@@ -18,12 +20,12 @@ export function FinalCta() {
             id="cta-title"
             className="scroll-shadow font-display text-[clamp(3rem,9vw,8rem)] font-extrabold uppercase leading-[0.88] text-balance"
           >
-            The pitch is <span className="text-primary">waiting.</span>
+            {t('home.ctaTitle')} <span className="text-primary">{t('home.ctaTitleAccent')}</span>
           </h2>
         </Reveal>
         <Reveal delay={0.2} className="mt-8">
           <CtaLink href="/register" className="px-10">
-            Register your team
+            {t('header.registerLong')}
           </CtaLink>
         </Reveal>
       </div>

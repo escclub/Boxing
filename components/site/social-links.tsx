@@ -1,4 +1,5 @@
 import { Mail } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { event } from '@/lib/site-config'
 
 type SocialLabel = (typeof event.socials)[number]['label']
@@ -29,11 +30,12 @@ const socialIcons = {
 const isConfiguredUrl = (href: string) => /^https?:\/\//i.test(href)
 
 export function SocialLinks({ className }: { className?: string }) {
+  const t = useTranslations('footer')
   const links = event.socials.filter((social) => isConfiguredUrl(social.href))
 
   return (
     <div className={className}>
-      {links.length > 0 || event.contactEmail ? (
+      {(links.length > 0 || event.contactEmail) && (
         <ul className="flex flex-wrap items-center gap-2">
           {links.map(({ label, href }) => {
             const Icon = socialIcons[label]
@@ -43,7 +45,7 @@ export function SocialLinks({ className }: { className?: string }) {
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${label} (opens in a new tab)`}
+                  aria-label={t('newTab', { name: label })}
                   aria-describedby={`social-tip-${label.toLowerCase()}`}
                   className="grid size-10 place-items-center rounded-full border border-accent/30 text-accent transition-colors hover:border-accent hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
@@ -63,7 +65,7 @@ export function SocialLinks({ className }: { className?: string }) {
             <li className="group/social relative">
               <a
                 href={`mailto:${event.contactEmail}`}
-                aria-label={`Email ${event.organiserFull}`}
+                aria-label={t('emailUs')}
                 aria-describedby="social-tip-email"
                 className="grid size-10 place-items-center rounded-full border border-accent/30 text-accent transition-colors hover:border-accent hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
@@ -72,15 +74,13 @@ export function SocialLinks({ className }: { className?: string }) {
               <span
                 role="tooltip"
                 id="social-tip-email"
-                className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 transition duration-150 ease-out group-focus-within/social:translate-y-0 group-focus-within/social:opacity-100 group-hover/social:translate-y-0 group-hover/social:opacity-100"
+                className="pointer-events-none absolute bottom-full end-0 mb-2 translate-y-1 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 transition duration-150 ease-out group-focus-within/social:translate-y-0 group-focus-within/social:opacity-100 group-hover/social:translate-y-0 group-hover/social:opacity-100"
               >
-                Email ESCC
+                {t('emailUs')}
               </span>
             </li>
           )}
         </ul>
-      ) : (
-        <p className="text-sm text-muted-foreground">Social links coming soon.</p>
       )}
     </div>
   )

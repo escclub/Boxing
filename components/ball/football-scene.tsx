@@ -85,7 +85,7 @@ export function FootballScene() {
             alt=""
             width={1200}
             height={1200}
-            className="absolute -right-[12vw] top-1/2 size-[min(80vw,40rem)] -translate-y-1/2 rounded-full max-lg:right-1/2 max-lg:top-24 max-lg:size-[60vw] max-lg:translate-x-1/2 max-lg:translate-y-0"
+            className="absolute -end-[12vw] top-1/2 size-[min(80vw,40rem)] -translate-y-1/2 rounded-full max-lg:end-1/2 max-lg:top-24 max-lg:size-[60vw] max-lg:translate-x-1/2 max-lg:translate-y-0 max-lg:rtl:-translate-x-1/2"
           />
         </div>
       )}

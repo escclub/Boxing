@@ -80,6 +80,10 @@ export function createBallEngine(canvas: HTMLCanvasElement): BallEngine {
 
   let slots: HTMLElement[] = []
 
+  // In Arabic the text sits on the other side, so the ball swaps sides too.
+  const side = document.documentElement.dir === 'rtl' ? -1 : 1
+  const mirrored = (k: BallKey): BallKey => [k[0] * side, k[1], k[2]]
+
   function measure() {
     slots = Array.from(document.querySelectorAll<HTMLElement>('[data-ball-slot]'))
     if (!desktopQuery.matches) {
@@ -90,7 +94,7 @@ export function createBallEngine(canvas: HTMLCanvasElement): BallEngine {
     const vh = innerHeight
     const next: Anchor[] = []
     document.querySelectorAll<HTMLElement>('[data-ball-section]').forEach((el) => {
-      const keys = table[el.dataset.ballSection ?? '']
+      const keys = table[el.dataset.ballSection ?? '']?.map(mirrored)
       if (!keys?.length) return
       const rect = el.getBoundingClientRect()
       const top = rect.top + scrollY
@@ -135,7 +139,8 @@ export function createBallEngine(canvas: HTMLCanvasElement): BallEngine {
         const r = el.getBoundingClientRect()
         return r.top < vh * 0.6 && r.bottom > vh * 0.4
       })
-      return leave ? { x: BALL_DOCK_MOBILE[0], y: 1.5, s: BALL_DOCK_MOBILE[2] } : toTarget(BALL_DOCK_MOBILE)
+      const dock = mirrored(BALL_DOCK_MOBILE)
+      return leave ? { x: dock[0], y: 1.5, s: dock[2] } : toTarget(dock)
     }
     const radius = Math.min(best.width, best.height) / 2
     return {

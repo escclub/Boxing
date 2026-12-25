@@ -9,18 +9,21 @@ import {
   useTransform,
 } from 'motion/react'
 import { Check } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { KickoffCountdown } from '@/components/site/kickoff-countdown'
-import { event, milestones, type Milestone } from '@/lib/site-config'
+import { directionOf } from '@/i18n/routing'
+import { event, milestoneIds, type Milestone } from '@/lib/site-config'
 import { cn } from '@/lib/utils'
 
-const N = milestones.length
+const N = milestoneIds.length
 /** Width reserved for each milestone on the desktop track, in rem. */
 const CELL_REM = 15
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 function StatusTag({ status }: { status: Milestone['status'] }) {
+  const t = useTranslations('home')
   if (status === 'upcoming') return null
   return (
     <span
@@ -29,7 +32,7 @@ function StatusTag({ status }: { status: Milestone['status'] }) {
         status === 'completed' ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground',
       )}
     >
-      {status === 'completed' ? 'Completed' : 'In progress'}
+      {status === 'completed' ? t('completed') : t('inProgress')}
     </span>
   )
 }
@@ -60,7 +63,16 @@ function Marker({ status, reached, active }: { status: Milestone['status']; reac
   )
 }
 
-function DesktopTimeline({ progress }: { progress: ReturnType<typeof useScroll>['scrollYProgress'] }) {
+function DesktopTimeline({
+  milestones,
+  progress,
+}: {
+  milestones: Milestone[]
+  progress: ReturnType<typeof useScroll>['scrollYProgress']
+}) {
+  const t = useTranslations()
+  // The track runs right to left in Arabic, so it slides the other way.
+  const direction = directionOf(useLocale()) === 'rtl' ? 1 : -1
   const viewportRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const maxShift = useMotionValue(0)
@@ -80,7 +92,7 @@ function DesktopTimeline({ progress }: { progress: ReturnType<typeof useScroll>[
 
   useMotionValueEvent(progress, 'change', (v) => setActive(Math.round(clamp01(v) * (N - 1))))
 
-  const x = useTransform([progress, maxShift], ([p, s]: number[]) => -s * clamp01(p))
+  const x = useTransform([progress, maxShift], ([p, s]: number[]) => direction * s * clamp01(p))
   const fillWidth = useTransform(progress, (p) => `${((clamp01(p) * (N - 1)) / N) * 100}%`)
   const markerLeft = useTransform(progress, (p) => `${((0.5 + clamp01(p) * (N - 1)) / N) * 100}%`)
 
@@ -97,17 +109,17 @@ function DesktopTimeline({ progress }: { progress: ReturnType<typeof useScroll>[
           <div
             aria-hidden="true"
             className="absolute top-[34px] h-0.5 rounded-full bg-foreground/15"
-            style={{ left: `${50 / N}%`, right: `${50 / N}%` }}
+            style={{ insetInline: `${50 / N}%` }}
           />
           <motion.div
             aria-hidden="true"
-            className="absolute top-[34px] h-0.5 rounded-full bg-gradient-to-r from-accent to-primary"
-            style={{ left: `${50 / N}%`, width: fillWidth }}
+            className="absolute top-[34px] h-0.5 rounded-full bg-gradient-to-r from-accent to-primary rtl:bg-gradient-to-l"
+            style={{ insetInlineStart: `${50 / N}%`, width: fillWidth }}
           />
           <motion.div
             aria-hidden="true"
-            className="absolute top-[34px] z-20 size-5 -translate-x-1/2 -translate-y-[9px] rounded-full bg-primary shadow-[0_0_0_6px_rgb(242_155_193/0.25)]"
-            style={{ left: markerLeft }}
+            className="absolute top-[34px] z-20 size-5 -translate-x-1/2 -translate-y-[9px] rtl:translate-x-1/2 rounded-full bg-primary shadow-[0_0_0_6px_rgb(242_155_193/0.25)]"
+            style={{ insetInlineStart: markerLeft }}
           />
 
           <ol className="relative flex">
@@ -126,7 +138,7 @@ function DesktopTimeline({ progress }: { progress: ReturnType<typeof useScroll>[
                       reached ? 'opacity-100' : 'opacity-50',
                     )}
                   >
-                    {m.title}
+                    {t(`milestones.${m.id}.title`)}
                   </h3>
                   <p
                     className={cn(
@@ -154,9 +166,9 @@ function DesktopTimeline({ progress }: { progress: ReturnType<typeof useScroll>[
             transition={{ duration: 0.35 }}
           >
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent">
-              Stage {active + 1} of {N}
+              {t('home.stage', { current: active + 1, total: N })}
             </p>
-            <p className="mt-2 text-lg leading-relaxed text-foreground/90">{current.description}</p>
+            <p className="mt-2 text-lg leading-relaxed text-foreground/90">{t(`milestones.${current.id}.text`)}</p>
           </motion.div>
         </AnimatePresence>
       </div>
@@ -164,17 +176,18 @@ function DesktopTimeline({ progress }: { progress: ReturnType<typeof useScroll>[
   )
 }
 
-function MobileTimeline() {
+function MobileTimeline({ milestones }: { milestones: Milestone[] }) {
+  const t = useTranslations('milestones')
   const listRef = useRef<HTMLOListElement>(null)
   const { scrollYProgress } = useScroll({ target: listRef, offset: ['start 65%', 'end 55%'] })
   const fill = useTransform(scrollYProgress, (p) => clamp01(p))
 
   return (
-    <ol ref={listRef} className="relative mt-8 flex flex-col gap-8 pr-14">
-      <span aria-hidden="true" className="absolute bottom-4 left-[17px] top-4 w-0.5 bg-foreground/15" />
+    <ol ref={listRef} className="relative mt-8 flex flex-col gap-8 pe-14">
+      <span aria-hidden="true" className="absolute bottom-4 start-[17px] top-4 w-0.5 bg-foreground/15" />
       <motion.span
         aria-hidden="true"
-        className="absolute bottom-4 left-[17px] top-4 w-0.5 origin-top bg-gradient-to-b from-accent to-primary"
+        className="absolute bottom-4 start-[17px] top-4 w-0.5 origin-top bg-gradient-to-b from-accent to-primary"
         style={{ scaleY: fill }}
       />
       {milestones.map((m) => (
@@ -188,9 +201,9 @@ function MobileTimeline() {
         >
           <Marker status={m.status} reached active={false} />
           <div>
-            <h3 className="font-display text-xl font-bold uppercase leading-none tracking-wide">{m.title}</h3>
+            <h3 className="font-display text-xl font-bold uppercase leading-none tracking-wide">{t(`${m.id}.title`)}</h3>
             <p className="mt-1 text-sm font-semibold text-accent">{m.dateLabel}</p>
-            <p className="mt-2 text-[0.9375rem] leading-relaxed text-muted-foreground">{m.description}</p>
+            <p className="mt-2 text-[0.9375rem] leading-relaxed text-muted-foreground">{t(`${m.id}.text`)}</p>
             <StatusTag status={m.status} />
           </div>
         </motion.li>
@@ -199,7 +212,8 @@ function MobileTimeline() {
   )
 }
 
-export function Timeline() {
+export function Timeline({ milestones }: { milestones: Milestone[] }) {
+  const t = useTranslations('home')
   const sectionRef = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
 
@@ -217,16 +231,16 @@ export function Timeline() {
             id="road-title"
             className="scroll-shadow font-display text-[clamp(2.6rem,5.5vw,4.6rem)] font-extrabold uppercase leading-[0.92] text-balance"
           >
-            The road to <span className="text-primary">kick-off</span>
+            {t('roadTitle')} <span className="text-primary">{t('roadTitleAccent')}</span>
           </h2>
           {event.kickoffAt && <KickoffCountdown target={event.kickoffAt} />}
         </div>
 
         <div className="hidden flex-1 flex-col lg:flex">
-          <DesktopTimeline progress={scrollYProgress} />
+          <DesktopTimeline milestones={milestones} progress={scrollYProgress} />
         </div>
         <div className="lg:hidden">
-          <MobileTimeline />
+          <MobileTimeline milestones={milestones} />
         </div>
       </div>
     </section>

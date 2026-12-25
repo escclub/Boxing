@@ -1,15 +1,31 @@
 'use client'
 
 import { Menu, X } from 'lucide-react'
-import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { EsccMark } from '@/components/site/escc-mark'
-import { event, navLinks } from '@/lib/site-config'
+import { LanguageSwitch } from '@/components/site/language-switch'
+import { Link, getPathname } from '@/i18n/navigation'
+import { authClient } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
 
-export function SiteHeader() {
+const navLinks = [
+  { label: 'home', href: '/#top' },
+  { label: 'clubs', href: '/#clubs' },
+  { label: 'how', href: '/#how-it-works' },
+  { label: 'road', href: '/#road' },
+] as const
+
+const linkClass = 'text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
+const bigLinkClass =
+  'flex min-h-12 w-full items-center text-start font-display text-2xl font-bold uppercase tracking-wide'
+
+export function SiteHeader({ leagueName, user }: { leagueName: string; user: { isAdmin: boolean } | null }) {
+  const t = useTranslations('header')
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const close = () => setOpen(false)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -25,6 +41,16 @@ export function SiteHeader() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  const signOut = async () => {
+    await authClient.signOut()
+    window.location.assign(getPathname({ href: '/', locale }))
+  }
+
+  const accountLinks = user
+    ? [...(user.isAdmin ? [{ label: 'admin', href: '/admin' } as const] : [])]
+    : [{ label: 'signIn', href: '/sign-in' } as const]
+  const cta = user ? ({ label: 'myTeam', href: '/team' } as const) : ({ label: 'register', href: '/register' } as const)
+
   return (
     <header
       className={cn(
@@ -34,38 +60,40 @@ export function SiteHeader() {
           : 'border-b border-transparent',
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 lg:px-8">
-        <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 lg:px-8">
+        <Link href="/" className="flex min-w-0 items-center gap-3" onClick={close}>
           <EsccMark />
-          <span className="font-display text-xl font-bold uppercase leading-none tracking-wide">
-            {event.title}
+          <span className="truncate font-display text-xl font-bold uppercase leading-none tracking-wide">
+            {leagueName}
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-8 lg:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {link.label}
+        <nav aria-label={t('primary')} className="hidden items-center gap-5 lg:flex xl:gap-7">
+          {[...navLinks, ...accountLinks].map((link) => (
+            <Link key={link.href} href={link.href} className={linkClass}>
+              {t(link.label)}
             </Link>
           ))}
+          {user && (
+            <button type="button" onClick={signOut} className={linkClass}>
+              {t('signOut')}
+            </button>
+          )}
+          <LanguageSwitch />
           <Link
-            href="/register"
-            className="inline-flex h-10 items-center rounded-full bg-primary px-5 font-display text-base font-bold uppercase tracking-wider text-primary-foreground transition-colors hover:bg-primary/85"
+            href={cta.href}
+            className="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-primary px-5 font-display text-base font-bold uppercase tracking-wider text-primary-foreground transition-colors hover:bg-primary/85"
           >
-            Register
+            {t(cta.label)}
           </Link>
         </nav>
 
         <button
           type="button"
-          className="inline-flex size-11 items-center justify-center rounded-full border border-border lg:hidden"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
-          aria-label={open ? 'Close menu' : 'Open menu'}
+          aria-label={open ? t('closeMenu') : t('openMenu')}
           onClick={() => setOpen((v) => !v)}
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -73,26 +101,36 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <nav id="mobile-menu" aria-label="Mobile" className="border-t border-border lg:hidden">
+        <nav
+          id="mobile-menu"
+          aria-label={t('mobile')}
+          className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-border lg:hidden"
+        >
           <ul className="mx-auto flex max-w-7xl flex-col gap-1 px-5 py-4">
-            {navLinks.map((link) => (
+            {[...navLinks, ...accountLinks].map((link) => (
               <li key={link.href}>
-                <Link
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="flex min-h-12 items-center font-display text-2xl font-bold uppercase tracking-wide"
-                >
-                  {link.label}
+                <Link href={link.href} onClick={close} className={bigLinkClass}>
+                  {t(link.label)}
                 </Link>
               </li>
             ))}
-            <li className="pt-2">
+            {user && (
+              <li>
+                <button type="button" onClick={signOut} className={bigLinkClass}>
+                  {t('signOut')}
+                </button>
+              </li>
+            )}
+            <li className="py-2">
+              <LanguageSwitch />
+            </li>
+            <li>
               <Link
-                href="/register"
-                onClick={() => setOpen(false)}
+                href={cta.href}
+                onClick={close}
                 className="flex min-h-12 items-center justify-center rounded-full bg-primary font-display text-xl font-bold uppercase tracking-wider text-primary-foreground"
               >
-                Register your team
+                {user ? t('myTeam') : t('registerLong')}
               </Link>
             </li>
           </ul>

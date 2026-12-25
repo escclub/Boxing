@@ -29,6 +29,20 @@
       "when": 1798064932139,
       "tag": "0003_registration_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798068830641,
+      "tag": "0004_accounts_schools_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798068834007,
+      "tag": "0005_remove_student_cards",
+      "breakpoints": true
     }
   ]
 }

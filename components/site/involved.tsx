@@ -1,8 +1,15 @@
+import { useTranslations } from 'next-intl'
 import { BallSlot } from '@/components/ball/ball-slot'
 import { Reveal } from '@/components/site/reveal'
-import { involvedSteps } from '@/lib/site-config'
+
+const involvedSteps = [
+  { title: 'step1Title', text: 'step1Text' },
+  { title: 'step2Title', text: 'step2Text' },
+  { title: 'step3Title', text: 'step3Text' },
+] as const
 
 export function Involved() {
+  const t = useTranslations('home')
   return (
     <section
       id="how-it-works"
@@ -18,7 +25,7 @@ export function Involved() {
               id="how-title"
               className="scroll-shadow font-display text-[clamp(2.6rem,6vw,5.2rem)] font-extrabold uppercase leading-[0.92] text-balance"
             >
-              Your team. Your club. <span className="text-primary">Your chance.</span>
+              {t('howTitle')} <span className="text-primary">{t('howTitleAccent')}</span>
             </h2>
           </Reveal>
 
@@ -28,7 +35,7 @@ export function Involved() {
                 {i < involvedSteps.length - 1 && (
                   <span
                     aria-hidden="true"
-                    className="absolute left-6 top-14 bottom-0 w-px bg-gradient-to-b from-accent/70 to-accent/10"
+                    className="absolute start-6 top-14 bottom-0 w-px bg-gradient-to-b from-accent/70 to-accent/10"
                   />
                 )}
                 <span
@@ -39,10 +46,10 @@ export function Involved() {
                 </span>
                 <div className="pt-1">
                   <h3 className="font-display text-3xl font-bold uppercase leading-none tracking-wide">
-                    <span className="sr-only">Step {i + 1}: </span>
-                    {step.title}
+                    <span className="sr-only">{t('step', { number: i + 1 })} </span>
+                    {t(step.title)}
                   </h3>
-                  <p className="mt-2 max-w-md leading-relaxed text-muted-foreground">{step.text}</p>
+                  <p className="mt-2 max-w-md leading-relaxed text-muted-foreground">{t(step.text)}</p>
                 </div>
               </Reveal>
             ))}

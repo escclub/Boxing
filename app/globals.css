@@ -5,8 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-inter), 'Inter', system-ui, sans-serif;
-  --font-display: var(--font-oswald), 'Oswald', 'Arial Narrow', sans-serif;
+  /* Cairo comes before the variables: they end with Arial, which also has Arabic letters. */
+  --font-sans: 'Inter', 'Cairo', var(--font-inter), var(--font-arabic), system-ui, sans-serif;
+  --font-display: 'Oswald', 'Cairo', var(--font-oswald), var(--font-arabic), 'Arial Narrow', sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -132,10 +133,31 @@
   }
 }
 
+[dir='rtl'] .marquee-track {
+  animation-name: marquee-rtl;
+}
+
+@keyframes marquee-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track {
+  .marquee-track,
+  [dir='rtl'] .marquee-track {
     animation: none;
   }
+}
+
+/* Arabic letters join, so spacing breaks words apart, and they need taller lines than capitals. */
+:lang(ar),
+:lang(ar) * {
+  letter-spacing: 0 !important;
+}
+
+:lang(ar) .font-display {
+  line-height: 1.35;
 }
 
 /* Soft pink that fades into navy, so the ball stays the brightest thing on screen. */

@@ -8,7 +8,7 @@ function CountUp({ to }: { to: number }) {
   const ref = useRef<HTMLSpanElement>(null)
   const inView = useInView(ref, { once: true })
   const reduce = useReducedMotion()
-  const [value, setValue] = useState(reduce ? to : 0)
+  const [value, setValue] = useState(0)
 
   useEffect(() => {
     if (!inView) return

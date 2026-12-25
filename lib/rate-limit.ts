@@ -3,34 +3,32 @@ import { sql } from 'drizzle-orm'
 import { db } from '@/src/db'
 import { rateLimits } from '@/src/db/schema'
 
-/**
- * Submissions allowed per network. Everyone on the campus Wi-Fi can share one
- * address, so keep this well above what a single team leader needs.
- */
-export const REGISTRATION_LIMIT = { max: 30, windowSeconds: 10 * 60 }
+export interface Limit {
+  max: number
+  windowSeconds: number
+}
 
 /** The hosting proxy must set these headers itself, otherwise a sender can fake them. */
-function clientAddress(request: Request) {
+export function clientAddress(headers: Headers) {
   return (
-    request.headers.get('x-real-ip')?.trim() ||
-    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    headers.get('x-real-ip')?.trim() ||
+    headers.get('x-forwarded-for')?.split(',')[0].trim() ||
     'unknown'
   )
 }
 
 /**
- * Counts this request and returns the seconds to wait when the limit is
- * exceeded, or null when the request may continue. The count lives in the
- * database so it holds across server instances.
+ * Counts one attempt by `subject` (an account, an email or a network) and
+ * returns the seconds to wait when the limit is exceeded, or null when it may
+ * continue. The count lives in the database so it holds across server instances.
  */
 export async function secondsUntilAllowed(
-  request: Request,
   action: string,
-  { max, windowSeconds }: { max: number; windowSeconds: number },
+  subject: string,
+  { max, windowSeconds }: Limit,
 ): Promise<number | null> {
-  const key = `${action}:${createHash('sha256').update(clientAddress(request)).digest('hex')}`
-  const cutoff = sql`now() - make_interval(secs => ${windowSeconds})`
-  const expired = sql`${rateLimits.windowStart} <= ${cutoff}`
+  const key = `${action}:${createHash('sha256').update(subject).digest('hex').slice(0, 40)}`
+  const expired = sql`${rateLimits.windowStart} <= now() - make_interval(secs => ${windowSeconds})`
 
   try {
     const [row] = await db
@@ -49,16 +47,18 @@ export async function secondsUntilAllowed(
       })
 
     if (row.count === 1) {
-      // Forget expired counters. Skipping locked rows keeps this from blocking other requests.
+      // Forget old counters; no window is longer than a day. Skipping locked rows
+      // keeps this from blocking other requests.
       await db.execute(sql`
         delete from ${rateLimits} where ${rateLimits.key} in (
-          select ${rateLimits.key} from ${rateLimits} where ${expired} for update skip locked
+          select ${rateLimits.key} from ${rateLimits}
+          where ${rateLimits.windowStart} < now() - interval '1 day' for update skip locked
         )`)
     }
 
     return row.count > max ? Math.max(1, windowSeconds - row.age) : null
   } catch (error) {
-    // A broken counter must not stop real teams from registering.
+    // A broken counter must not lock everyone out.
     console.error('Rate limit check failed', error)
     return null
   }

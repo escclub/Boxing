@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 
 function remaining(target: string) {
@@ -15,6 +16,7 @@ function remaining(target: string) {
 
 /** Only rendered when `event.kickoffAt` is configured. */
 export function KickoffCountdown({ target }: { target: string }) {
+  const t = useTranslations('home')
   const [time, setTime] = useState<ReturnType<typeof remaining> | null>(null)
 
   useEffect(() => {
@@ -25,13 +27,13 @@ export function KickoffCountdown({ target }: { target: string }) {
 
   if (!time) return null
   return (
-    <dl className="flex gap-4" aria-label="Time until kick-off">
-      {Object.entries(time).map(([unit, value]) => (
+    <dl className="flex gap-4" aria-label={t('countdown')}>
+      {(Object.entries(time) as [keyof typeof time, number][]).map(([unit, value]) => (
         <div key={unit} className="text-center">
-          <dt className="sr-only">{unit}</dt>
+          <dt className="sr-only">{t(unit)}</dt>
           <dd className="font-display text-4xl font-bold tabular-nums">{String(value).padStart(2, '0')}</dd>
           <p aria-hidden="true" className="text-xs uppercase tracking-widest text-muted-foreground">
-            {unit}
+            {t(unit)}
           </p>
         </div>
       ))}

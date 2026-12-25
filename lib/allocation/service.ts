@@ -1,14 +1,14 @@
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/src/db'
 import {
   allocationRuns,
   clubs,
   finalAllocations,
   finalAssignments,
-  managers,
   recommendedAssignments,
   teamClubPreferences,
   teams,
+  users,
 } from '@/src/db/schema'
 import type {
   TimefoldAllocationInput,
@@ -104,7 +104,7 @@ export async function persistRecommendation(output: TimefoldAllocationOutput) {
 }
 
 export async function approveFinalAllocation(params: {
-  managerId: string
+  adminId: string
   recommendationRunId?: string
   assignments: Array<{ teamId: string; clubId: string; manuallyChanged?: boolean }>
 }) {
@@ -113,10 +113,10 @@ export async function approveFinalAllocation(params: {
   }
 
   return db.transaction(async (tx) => {
-    const manager = await tx.query.managers.findFirst({
-      where: eq(managers.id, params.managerId),
+    const admin = await tx.query.users.findFirst({
+      where: and(eq(users.id, params.adminId), eq(users.role, 'admin')),
     })
-    if (!manager) throw new Error('Manager not found.')
+    if (!admin) throw new Error('Admin not found.')
 
     const allocationInput = await getTimefoldAllocationInput()
     const confirmedTeamIds = new Set(allocationInput.teams.map((team) => team.teamId))
@@ -142,7 +142,7 @@ export async function approveFinalAllocation(params: {
       .insert(finalAllocations)
       .values({
         recommendationRunId: params.recommendationRunId ?? null,
-        approvedByManagerId: params.managerId,
+        approvedByUserId: params.adminId,
         wasManuallyModified: params.assignments.some((assignment) => assignment.manuallyChanged),
       })
       .returning({ id: finalAllocations.id })

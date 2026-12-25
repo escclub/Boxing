@@ -1,8 +1,10 @@
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
-const PHRASES = ['Six teams', 'Six clubs', 'Three weeks', 'One trophy']
+const PHRASES = ['marqueeTeams', 'marqueeClubs', 'marqueeWeeks', 'marqueeTrophy'] as const
 
 function Row({ reverse, outline }: { reverse?: boolean; outline?: boolean }) {
+  const t = useTranslations('home')
   // The list is rendered twice so the -50% loop is seamless.
   const items = [...PHRASES, ...PHRASES]
   return (
@@ -14,13 +16,13 @@ function Row({ reverse, outline }: { reverse?: boolean; outline?: boolean }) {
               <li
                 key={`${text}-${i}`}
                 className={cn(
-                  'flex items-center gap-6 pr-6 font-display font-extrabold uppercase leading-none',
+                  'flex items-center gap-6 pe-6 font-display font-extrabold uppercase leading-none',
                   outline
                     ? 'text-outline text-[clamp(3rem,8vw,6.5rem)]'
                     : 'text-[clamp(1.5rem,3.4vw,2.75rem)] text-accent',
                 )}
               >
-                <span>{text}</span>
+                <span>{t(text)}</span>
                 <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-primary" />
               </li>
             ))}
