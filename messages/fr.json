@@ -32,7 +32,6 @@
   },
   "footer": {
     "homeLabel": "Accueil {league}",
-    "workingTitle": "Nom provisoire",
     "league": "La ligue",
     "about": "À propos de la ligue",
     "follow": "Suivre l'ESCC",

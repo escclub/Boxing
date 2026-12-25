@@ -8,6 +8,7 @@ import { SiteHeader } from '@/components/site/site-header'
 import { directionOf } from '@/i18n/routing'
 import { getCurrentUser } from '@/lib/session'
 import { getSettings } from '@/lib/settings'
+import { event } from '@/lib/site-config'
 import '../globals.css'
 
 const display = Oswald({
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const [t, { leagueName }] = await Promise.all([getTranslations('meta'), getSettings()])
   return {
     title: { default: t('home', { league: leagueName }), template: `%s | ${leagueName}` },
-    description: t('description'),
+    description: `${event.slogan} ${t('description')}`,
   }
 }
 

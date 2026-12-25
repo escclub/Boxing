@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * ESCC logo. The original cyan-to-mint colours are replaced with the site's
+ * ESCC logo, the organiser's. The original cyan-to-mint colours are replaced with the site's
  * gold (accent) to berry (primary) pair.
  */
 export function EsccMark({ className }: { className?: string }) {

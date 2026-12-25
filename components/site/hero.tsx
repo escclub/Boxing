@@ -2,6 +2,7 @@ import { CalendarDays, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { BallSlot } from '@/components/ball/ball-slot'
 import { CtaLink } from '@/components/site/cta-link'
+import { event } from '@/lib/site-config'
 
 export function Hero() {
   const t = useTranslations()
@@ -28,7 +29,10 @@ export function Hero() {
             <br />
             <span className="text-primary">{t('home.heroTrophy')}</span>
           </h1>
-          <p className="scroll-shadow mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
+          <p className="scroll-shadow mt-6 font-display text-2xl font-semibold text-accent sm:text-3xl">
+            <bdi lang="en">{event.slogan}</bdi>
+          </p>
+          <p className="scroll-shadow mt-3 max-w-xl text-lg leading-relaxed text-muted-foreground">
             {t('home.heroText')}
           </p>
 

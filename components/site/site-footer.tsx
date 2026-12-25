@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { EsccMark } from '@/components/site/escc-mark'
+import { LeagueMark } from '@/components/site/league-mark'
 import { SocialLinks } from '@/components/site/social-links'
 import { Link } from '@/i18n/navigation'
 import { getSettings } from '@/lib/settings'
@@ -7,7 +8,6 @@ import { event } from '@/lib/site-config'
 
 export async function SiteFooter() {
   const [t, { leagueName }] = await Promise.all([getTranslations(), getSettings()])
-  const provisional = event.titleIsProvisional && leagueName === event.title
   const links = [
     { href: '/#about', label: t('footer.about') },
     { href: '/#clubs', label: t('header.clubs') },
@@ -28,15 +28,20 @@ export async function SiteFooter() {
             aria-label={t('footer.homeLabel', { league: leagueName })}
             className="flex items-center gap-3 self-start"
           >
-            <EsccMark className="h-9" />
+            <LeagueMark />
             <span className="font-display text-xl font-bold uppercase leading-none tracking-wide">{leagueName}</span>
           </Link>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {provisional && `${t('footer.workingTitle')} · `}
-            {t('common.organiser')} (ESCC)
-            <br />
-            {t('common.season')}
+          <p lang="en" dir="ltr" className="self-start font-display font-semibold">
+            {event.slogan}
           </p>
+          <div className="flex items-center gap-3 text-sm leading-relaxed text-muted-foreground">
+            <EsccMark className="h-9" />
+            <p>
+              {t('common.organiser')} (ESCC)
+              <br />
+              {t('common.season')}
+            </p>
+          </div>
         </div>
 
         <nav aria-label={t('footer.league')}>

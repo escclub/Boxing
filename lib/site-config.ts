@@ -4,9 +4,10 @@
  */
 
 export const event = {
-  /** Provisional working title. Admins change the name in the console; this is only the starting value. */
-  title: 'The Boxing Day Six',
-  titleIsProvisional: true,
+  /** Admins can change the name in the console; this is only the starting value. */
+  title: 'Campus League',
+  /** Official wording, shown the same in every language. */
+  slogan: "It's more than a League, It's Campus!",
   /**
    * ISO date-time of the first match. Leave null until it is announced;
    * a live countdown only renders when this is set.

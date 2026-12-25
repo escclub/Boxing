@@ -31,6 +31,19 @@ for (const { prefix, lang, dir } of languages) {
   })
 }
 
+test('the home page carries the league name, logo and slogan', async ({ page }) => {
+  for (const path of ['/', '/fr', '/ar']) {
+    await page.goto(path)
+    await expect(page).toHaveTitle(/^Campus League \|/)
+    await expect(page.locator('main').getByText("It's more than a League, It's Campus!")).toBeVisible()
+    await expect(page.locator('header a svg').first()).toBeVisible()
+  }
+  for (const icon of ['link[rel="icon"]', 'link[rel="apple-touch-icon"]']) {
+    const href = await page.locator(icon).getAttribute('href')
+    expect((await page.request.get(href!)).ok(), icon).toBe(true)
+  }
+})
+
 test('the language switch keeps the visitor on the same page', async ({ page }) => {
   await page.goto('/sign-up')
   await page.getByLabel('Language').selectOption('Français')

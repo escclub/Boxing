@@ -3,8 +3,8 @@
 import { Menu, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
-import { EsccMark } from '@/components/site/escc-mark'
 import { LanguageSwitch } from '@/components/site/language-switch'
+import { LeagueMark } from '@/components/site/league-mark'
 import { Link, getPathname } from '@/i18n/navigation'
 import { authClient } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
@@ -62,7 +62,7 @@ export function SiteHeader({ leagueName, user }: { leagueName: string; user: { i
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 lg:px-8">
         <Link href="/" className="flex min-w-0 items-center gap-3" onClick={close}>
-          <EsccMark />
+          <LeagueMark />
           <span className="truncate font-display text-xl font-bold uppercase leading-none tracking-wide">
             {leagueName}
           </span>
