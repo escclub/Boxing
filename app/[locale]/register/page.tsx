@@ -26,6 +26,7 @@ function emptyTeam(schoolId: string): TeamDraft {
     players: Array.from({ length: event.squad.min }, () => ({ fullName: '', email: '', studentId: '' })),
     ranking: [],
     declaration: false,
+    achievements: '',
   }
 }
 

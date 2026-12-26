@@ -182,6 +182,7 @@ export const teams = pgTable(
       .notNull()
       .references(() => schools.id, { onDelete: 'restrict' }),
     leaderPhone: varchar('leader_phone', { length: 32 }).notNull(),
+    achievements: text('achievements').default('').notNull(),
     status: teamStatusEnum('status').default('submitted').notNull(),
     confirmedForAllocation: boolean('confirmed_for_allocation').default(false).notNull(),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
@@ -194,6 +195,7 @@ export const teams = pgTable(
   (table) => [
     uniqueIndex('teams_name_lower_idx').on(sql`lower(${table.name})`),
     check('teams_leader_phone_check', sql`char_length(${table.leaderPhone}) between 7 and 32`),
+    check('teams_achievements_check', sql`char_length(${table.achievements}) <= 1000`),
   ],
 )
 

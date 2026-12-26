@@ -67,5 +67,6 @@ export function team(tag: string, schoolId: string, size = 6): TeamDraft {
     })),
     ranking: [...clubIds],
     declaration: true,
+    achievements: '',
   }
 }

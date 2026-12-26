@@ -22,6 +22,7 @@ const valid = (size = 6): TeamDraft => ({
   })),
   ranking: [...clubIds],
   declaration: true,
+  achievements: '',
 })
 
 function errorsOf(change: (team: TeamDraft) => void, size?: number, rules?: Partial<TeamRules>) {

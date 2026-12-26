@@ -43,6 +43,13 @@
       "when": 1798068834007,
       "tag": "0005_remove_student_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798247759844,
+      "tag": "0006_add_team_achievements",
+      "breakpoints": true
     }
   ]
 }

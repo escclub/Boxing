@@ -1,0 +1,2 @@
+ALTER TABLE "teams" ADD COLUMN "achievements" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "teams" ADD CONSTRAINT "teams_achievements_check" CHECK (char_length("teams"."achievements") <= 1000);

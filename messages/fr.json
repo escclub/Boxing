@@ -174,7 +174,9 @@
     "leaderPhoneHint": "Visible uniquement par l'ESCC.",
     "studentId": "Numéro d'étudiant",
     "reason": "Raison de la modification (facultatif)",
-    "reasonHint": "Enregistrée dans le journal."
+    "reasonHint": "Enregistrée dans le journal.",
+    "achievements": "Réalisations sportives",
+    "achievementsHint": "Décrivez brièvement les réalisations de votre équipe."
   },
   "fieldErrors": {
     "fullName": "Saisissez le nom complet.",
@@ -275,6 +277,7 @@
     "failed": "Une erreur est survenue. Réessayez."
   },
   "team": {
+    "sameSchoolNote": "Tous les membres de l'équipe doivent être étudiants du même établissement. Les équipes qui ne respectent pas cette règle ne seront pas acceptées.",
     "registerTitle": "Inscrire votre",
     "registerTitleAccent": "équipe",
     "registerText": "Une seule inscription, faite par le responsable, pour tout l'effectif.",

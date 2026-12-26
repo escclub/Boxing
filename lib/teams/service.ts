@@ -80,6 +80,7 @@ export function toDraft({ name, schoolId, leaderPhone, players: squad, ranking }
     players: squad.map(({ fullName, email, studentId }) => ({ fullName, email, studentId })),
     ranking,
     declaration: true,
+    achievements: '',
   }
 }
 
