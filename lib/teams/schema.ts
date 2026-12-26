@@ -27,6 +27,7 @@ export const teamDraftSchema = z.object({
   name: z.string().max(100),
   schoolId: z.string().max(64),
   leaderPhone: z.string().max(40),
+  
   /** The first player is the leader. */
   players: z
     .array(
@@ -41,6 +42,7 @@ export const teamDraftSchema = z.object({
   /** Empty until the leader has actually chosen an order. */
   ranking: z.array(z.enum(clubIds)).max(clubIds.length),
   declaration: z.boolean(),
+  achievements: z.string().trim().max(1000).optional().default(''),
 })
 
 export type TeamDraft = z.infer<typeof teamDraftSchema>

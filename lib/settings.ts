@@ -25,6 +25,7 @@ const DEFAULTS: Settings = {
   mixedSchools: true,
 }
 
+
 export const SETTINGS_TAG = 'settings'
 
 /** Straight from the database. Use this wherever a rule is enforced. */

@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Plus, Trash2 } from 'lucide-react'
+import { Check, Info, Plus, Trash2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { ClubRanking } from '@/components/register/club-ranking'
@@ -77,6 +77,7 @@ export function TeamForm({
   const [order, setOrder] = useState<ClubId[]>(initial.ranking.length ? initial.ranking : clubIds)
   /** The list starts in a neutral order, which only counts once the leader chooses it. */
   const [ordered, setOrdered] = useState(initial.ranking.length === clubIds.length)
+  const [achievements, setAchievements] = useState(initial.achievements ?? '')
   const [declaration, setDeclaration] = useState(initial.declaration)
   const [reason, setReason] = useState('')
 
@@ -124,6 +125,7 @@ export function TeamForm({
     ...details,
     players: players.map(({ fullName, email, studentId }) => ({ fullName, email, studentId })),
     ranking: ordered ? order : [],
+    achievements,
     declaration,
   })
 
@@ -178,6 +180,13 @@ export function TeamForm({
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-6">
+      {!isAdmin && (
+        <div role="note" className="flex items-start gap-3 rounded-2xl border border-accent bg-background/50 p-4 sm:p-5">
+          <Info className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
+          <p className="text-sm font-semibold leading-relaxed">{t('team.sameSchoolNote')}</p>
+        </div>
+      )}
+
       <FormSection step={1} title={t('team.teamStep')} compact={compact}>
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField
@@ -294,6 +303,32 @@ export function TeamForm({
           <Plus className="size-5" aria-hidden="true" />
           {t('team.addPlayer')}
         </button>
+
+        <div className="mt-6 border-t border-border pt-5">
+          <label htmlFor="achievements" className="block text-sm font-semibold">
+            {t('fields.achievements')}
+          </label>
+          <p id="achievements-hint" className="mt-1 text-sm text-muted-foreground">
+            {t('fields.achievementsHint')}
+          </p>
+          <textarea
+            id="achievements"
+            rows={4}
+            maxLength={1000}
+            dir="auto"
+            value={achievements}
+            onChange={(event) => {
+              setDirty(true)
+              setAchievements(event.target.value)
+            }}
+            aria-describedby="achievements-hint"
+            aria-invalid={errors.achievements ? true : undefined}
+            className="mt-2 w-full rounded-2xl border border-border bg-background/50 px-4 py-3 focus-visible:outline-2 focus-visible:outline-accent aria-[invalid=true]:border-destructive"
+          />
+          {errorText('achievements') && (
+            <p className="mt-2 text-sm font-medium text-destructive">{errorText('achievements')}</p>
+          )}
+        </div>
       </FormSection>
 
       <FormSection step={3} title={t('team.rankStep')} description={t('team.rankText')} compact={compact}>

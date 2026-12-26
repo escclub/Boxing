@@ -158,6 +158,8 @@
     }
   },
   "fields": {
+     "achievements": "Achievements (optional)",
+     "achievementsHint": "List any achievements your team members have in campus activities or Olympole football tournaments.",
     "fullName": "Full name",
     "displayName": "Display name",
     "displayNameHint": "Shown publicly on leaderboards.",
@@ -275,6 +277,7 @@
     "failed": "Something went wrong. Please try again."
   },
   "team": {
+    "sameSchoolNote": "All team members must be students of the same school. Teams that don't meet this rule won't be accepted.",
     "registerTitle": "Register your",
     "registerTitleAccent": "team",
     "registerText": "One application from the team leader covers the whole squad.",

@@ -1,0 +1,6 @@
+ components/register/team-form.tsx |  39 [32m+++++++++[m[31m-[m
+ lib/settings.ts                   |   1 [32m+[m
+ lib/teams/schema.ts               |   2 [32m+[m
+ messages/en.json                  |   3 [32m+[m
+ package-lock.json                 | 150 [32m++++++++++++++++++++++++++++++++[m[31m------[m
+ 5 files changed, 171 insertions(+), 24 deletions(-)
